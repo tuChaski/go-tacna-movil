@@ -38,9 +38,11 @@ import {
  * activa monta una sala. La galería de ejemplos sigue aislada de esta pantalla. */
 export function PassengerLiveScreen({
   onBack,
+  account,
   active,
 }: {
-  onBack: () => void;
+  onBack?: () => void;
+  account?: React.ReactNode;
   active: boolean;
 }) {
   const [catalog, setCatalog] = useState<RouteCatalog>();
@@ -67,6 +69,7 @@ export function PassengerLiveScreen({
   const selected = catalog?.routes.find((route) => route.id === routeId);
   return (
     <ScreenLayout onBack={onBack} compact>
+      {account}
       {!!message && <AppText>{message}</AppText>}
       {catalog?.source === "cache" && (
         <AppText>
