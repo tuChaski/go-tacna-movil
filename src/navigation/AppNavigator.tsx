@@ -1,19 +1,32 @@
 import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { AppState } from "react-native";
+import { restore, useSession } from "../features/auth/store/session";
+import { ScreenStateView } from "../components/ScreenStateView";
 
-/**
- * Declara la pila de Expo Router; los contenedores compartidos muestran encabezados.
- * Los archivos de ruta son adaptadores mínimos y cada módulo gestiona su interacción.
- * Esta pila de Fase 2 no valida roles ni crea sesiones autenticadas.
- */
+/** El servidor confirma el rol al abrir o reanudar. El invitado conserva el mapa público. */
 export function AppNavigator() {
+  const { role, ready } = useSession();
+  useEffect(() => {
+    void restore();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void restore();
+    });
+    return () => subscription.remove();
+  }, []);
+  if (!ready) return <ScreenStateView status="loading" />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="passenger" />
-      {/* Evita que el gesto de volver de iOS omita la confirmación local de la consola.
-          Protege la interacción, pero no constituye una regla de autorización. */}
-      <Stack.Protected guard={__DEV__}>
+      <Stack.Protected guard={!role}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={role !== "conductor"}>
+        <Stack.Screen name="passenger" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === "conductor"}>
         <Stack.Screen name="driver" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="ui-preview" />
       </Stack.Protected>
     </Stack>

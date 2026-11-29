@@ -24,11 +24,13 @@ import { AppIcon } from "../../../components/AppIcon";
  * finalizarse en otro escenario tras confirmarlo; cambiar de estado no lo termina.
  */
 export function DriverConsoleScreen({
+  account,
   embedded,
   status = "ready",
   onRecover,
   onBack,
 }: {
+  account?: React.ReactNode;
   embedded?: boolean;
   status?: ScreenStatus;
   onRecover?: () => void;
@@ -83,6 +85,7 @@ export function DriverConsoleScreen({
       embedded={embedded}
       onBack={onBack ? requestBack : undefined}
     >
+      {account}
       <StatusBadge
         label="Modo de prueba · No transmite tu ubicación."
         tone="warning"

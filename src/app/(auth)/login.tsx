@@ -1,28 +1,26 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { AuthLayout } from "@/components/AuthLayout";
 import { ActionButton } from "@/components/ActionButton";
-import { useState } from "react";
 import { TextField } from "@/components/TextField";
 import { AlertBox } from "@/components/AlertBox";
-/** Valida los campos de demostración. Ninguna credencial se envía ni se guarda. */
+import { enter, useSession } from "@/features/auth/store/session";
+
+/** La pila abre la vista del rol cuando Core confirma las credenciales. */
 export default function Login() {
   const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
+  const [password, setPassword] = useState("");
   const [submitted, submit] = useState(false);
-  const [example, showExample] = useState(false);
+  const { busy, notice } = useSession();
   return (
     <AuthLayout
       title="Iniciar sesión"
-      description="Demostración de acceso. Utiliza datos de ejemplo."
+      description="Accede con tu cuenta de pasajero o conductor."
     >
       <TextField
         label="Correo electrónico"
         value={email}
-        onChangeText={(v) => {
-          setEmail(v);
-          showExample(false);
-        }}
-        placeholder="nombre@correo.com"
+        onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
         error={
@@ -33,26 +31,21 @@ export default function Login() {
       />
       <TextField
         label="Contraseña"
-        value={pass}
-        onChangeText={(v) => {
-          setPass(v);
-          showExample(false);
-        }}
+        value={password}
+        onChangeText={setPassword}
         secure
-        error={submitted && !pass ? "Ingresa tu contraseña." : undefined}
+        error={submitted && !password ? "Ingresa tu contraseña." : undefined}
       />
-      {example && (
-        <AlertBox
-          variant="info"
-          title="Acceso de demostración"
-          message="La verificación de cuentas aún está en desarrollo."
-        />
+      {notice && (
+        <AlertBox variant="info" title="Acceso a la cuenta" message={notice} />
       )}
       <ActionButton
         title="Ingresar"
+        loading={busy}
         onPress={() => {
           submit(true);
-          showExample(Boolean(email.trim() && pass));
+          if (email.trim() && password)
+            void enter("login", { correo: email.trim(), password });
         }}
       />
       <ActionButton
@@ -60,13 +53,6 @@ export default function Login() {
         variant="text"
         onPress={() => router.push("/register")}
       />
-      {example && (
-        <ActionButton
-          title="Explorar rutas"
-          variant="secondary"
-          onPress={() => router.replace("/passenger")}
-        />
-      )}
     </AuthLayout>
   );
 }

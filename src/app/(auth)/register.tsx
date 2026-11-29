@@ -6,7 +6,11 @@ import { Checkbox } from "@/components/Checkbox";
 import { TextField } from "@/components/TextField";
 import { AppText } from "@/components/AppText";
 import { colors } from "@/theme";
+import { enter, useSession } from "@/features/auth/store/session";
 type Errors = {
+  surname?: string;
+  dni?: string;
+  phone?: string;
   name?: string;
   email?: string;
   pass?: string;
@@ -18,6 +22,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Register() {
   const [name, setName] = useState("");
+  const { busy, notice } = useSession();
+  const [surname, setSurname] = useState("");
+  const [dni, setDni] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -26,6 +34,9 @@ export default function Register() {
 
   const onSubmit = () => {
     const e: Errors = {};
+    if (!surname.trim()) e.surname = "Ingresa tu apellido.";
+    if (!dni.trim()) e.dni = "Ingresa tu DNI.";
+    if (!phone.trim()) e.phone = "Ingresa tu teléfono.";
     if (!name.trim()) e.name = "Ingresa tu nombre.";
     if (!EMAIL_REGEX.test(email.trim()))
       e.email = "Ingresa un correo válido, por ejemplo nombre@correo.com.";
@@ -37,17 +48,24 @@ export default function Register() {
     setErrors(e);
     if (Object.keys(e).length > 0) return;
 
-    // La confirmación informa que se completó únicamente la validación local.
-    router.replace("/success");
+    void enter("register", {
+      nombre: name.trim(),
+      apellido: surname.trim(),
+      dni: dni.trim(),
+      telefono: phone.trim(),
+      correo: email.trim(),
+      password: pass,
+    });
   };
 
   return (
     <AuthLayout
       title="Crear cuenta"
-      description="Registro de pasajero · Demostración con datos de ejemplo."
+      description="Regístrate para acceder como pasajero."
     >
       <TextField
         label="Nombre"
+        maxLength={120}
         placeholder="Tu nombre"
         value={name}
         onChangeText={setName}
@@ -56,6 +74,29 @@ export default function Register() {
       />
 
       <TextField
+        label="Apellido"
+        maxLength={120}
+        value={surname}
+        onChangeText={setSurname}
+        error={errors.surname}
+      />
+      <TextField
+        label="DNI"
+        maxLength={20}
+        value={dni}
+        onChangeText={setDni}
+        error={errors.dni}
+      />
+      <TextField
+        label="Teléfono"
+        keyboardType="phone-pad"
+        maxLength={30}
+        value={phone}
+        onChangeText={setPhone}
+        error={errors.phone}
+      />
+      <TextField
+        maxLength={150}
         label="Correo electrónico"
         placeholder="nombre@correo.com"
         value={email}
@@ -95,7 +136,8 @@ export default function Register() {
           {errors.terms}
         </AppText>
       )}
-      <ActionButton title="Crear cuenta" onPress={onSubmit} />
+      {notice && <AppText accessibilityRole="alert">{notice}</AppText>}
+      <ActionButton loading={busy} title="Crear cuenta" onPress={onSubmit} />
       <ActionButton
         title="Ya tengo cuenta · Iniciar sesión"
         variant="text"
