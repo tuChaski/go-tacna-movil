@@ -2,6 +2,8 @@ import { toByteArray } from "base64-js";
 import { create } from "zustand";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { httpClient, type HttpRequest } from "../../../services/api/httpClient";
+import { failure, type Validator } from "../../../types/api";
 import { env } from "../../../config/env";
 import {
   authenticate,
@@ -33,6 +35,30 @@ export const useSession = create<Session>(() => ({
 }));
 const update = useSession.setState;
 let currentToken: string | null = null;
+
+/** Firma peticiones del conductor en la misma sesión que las solicitó. Si el
+ * usuario sale durante la consulta, se descarta el resultado privado. */
+export async function driverRequest<T>(
+  request: HttpRequest,
+  validate: Validator<T>,
+) {
+  const token = currentToken;
+  if (!token || useSession.getState().role !== "conductor") {
+    return failure("CANCELLED", "Inicia sesión como conductor.");
+  }
+  const result = await httpClient.request(
+    {
+      ...request,
+      headers: { ...request.headers, Authorization: "Bearer " + token },
+    },
+    validate,
+  );
+  if (currentToken !== token)
+    return failure("CANCELLED", "La sesión ha cambiado.");
+  if (!result.ok && result.error.statusCode === 401)
+    await endSession("Tu sesión ya no está activa.");
+  return result;
+}
 let expiration: ReturnType<typeof setTimeout> | undefined;
 
 /** La firma y el rol los verifica Core. El vencimiento local permite retirar la vista aunque se pierda la red. */
