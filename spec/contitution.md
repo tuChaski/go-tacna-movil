@@ -20,12 +20,12 @@ La aplicación móvil utilizará las siguientes tecnologías:
 |---|---|
 | React Native | Construcción de la aplicación móvil multiplataforma (objetivo inicial: Android) |
 | TypeScript | Tipado estático y lenguaje principal de desarrollo |
-| React Navigation | Navegación y enrutamiento entre pantallas y flujos |
+| Expo Router | Rutas de archivo en `src/app/` y navegación por flujo y rol |
 | Zustand (o store definido en ADR) | Gestión del estado global de la aplicación |
-| Axios (o cliente HTTP oficial) | Comunicación REST con el backend |
+| Cliente HTTP compartido sobre `fetch` | Comunicación REST, tiempos de espera y errores comunes en `src/services/api/` |
 | Socket.IO Client / WebSockets | Telemetría y sincronización en tiempo real |
-| SDK de Mapas (React Native Maps / Mapbox / Google Maps) | Renderizado de mapas, rutas (`Polyline`), paraderos y unidades en movimiento |
-| MMKV / AsyncStorage | Persistencia local rápida y caché de catálogo/preferencias |
+| `react-native-maps` | Mapa del pasajero, trazado publicado y marcadores de unidades en Android |
+| AsyncStorage | Caché de catálogo y preferencias públicas |
 
 ### 2.1. APIs y capacidades nativas del dispositivo
 
@@ -142,7 +142,7 @@ mobile-app/
 │   ├── config/
 │   ├── utils/
 │   ├── types/
-│   └── App.tsx
+│   └── app/              # Entradas de Expo Router y layouts
 ├── .env.example
 ├── tsconfig.json
 └── package.json
@@ -217,7 +217,7 @@ La aplicación móvil debe contemplar los distintos perfiles de uso definidos pa
 Reglas obligatorias:
 
 - Toda comunicación con endpoints protegidos debe adjuntar las credenciales o tokens correspondientes según el contrato definido por el backend.
-- Las credenciales sensibles y tokens de sesión deben almacenarse utilizando mecanismos seguros del dispositivo y no en texto plano ni en almacenamientos inseguros.
+- Para restaurar la sesión se conserva el token en almacenamiento seguro del sistema. La contraseña se usa solo en la operación de registro o acceso. Al cerrar o invalidar la sesión se eliminan el token y el estado privado del usuario. La caché pública del catálogo tiene su propio ciclo de vida.
 - La aplicación debe contemplar expiración de sesión, cierre de sesión limpio y redirección o bloqueo de flujos restringidos según el rol.
 - Las restricciones visuales o de navegación en la app **no sustituyen** la validación y autorización obligatoria del backend.
 
@@ -246,7 +246,7 @@ La aplicación móvil operará en dispositivos Android variados y en condiciones
 
 ## 11. Navegación y flujos de usuario
 
-La navegación de la aplicación móvil debe centralizarse en `src/navigation/`.
+Expo Router resuelve las rutas declaradas en `src/app/`. Los archivos de ruta delegan la presentación y las acciones en su dominio. `src/navigation/` reúne la configuración compartida de la pila y las referencias a rutas.
 
 Se establecen las siguientes reglas:
 
@@ -270,7 +270,7 @@ Se establece una convención uniforme para todo el proyecto móvil:
 | Variables, funciones y hooks | Inglés |
 | Tipos, interfaces y clases | Inglés |
 | Nombres de componentes y pantallas | Inglés |
-| Endpoints de API y eventos técnicos | Inglés |
+| Endpoints, campos de API y eventos existentes | Identificadores literales del contrato publicado, incluidos los nombres en español |
 | Textos visibles en la interfaz (UI) | Español |
 | Mensajes de validación y alertas al usuario | Español |
 | Documentación técnica y `Specs` | Español |
@@ -341,6 +341,8 @@ La aplicación móvil debe someterse a verificaciones proporcionales a la critic
 
 Ninguna funcionalidad crítica se considera terminada sin haber verificado su comportamiento real y sus casos de error.
 
+Para las pruebas móviles de desarrollo se levanta Expo con `npx expo start`. En el registro de cada fase se identifica qué se comprobó con datos controlados, qué respondió el servidor y qué observó el usuario en Android. Las pruebas de telemetría con la pantalla bloqueada requieren un cliente que admita los servicios de ubicación correspondientes. La preparación de un paquete firmado pertenece a la entrega de distribución.
+
 ---
 
 ## 15. Specs, contratos y decisiones arquitectónicas (ADR)
@@ -356,6 +358,10 @@ Cada funcionalidad o módulo debe contar con su `Spec`, definiendo al menos:
 - Comportamiento de la interfaz y estados (`loading`, `empty`, `permission-denied`, `offline`).
 - Criterios de aceptación medibles.
 - Dependencias con backend, GPS o permisos del sistema.
+
+La unidad de planificación es la fase definida en [el plan de trabajo](../contexto.md). En `spec/fase-N/`, `spec.md` fija los criterios observables, `plan.md` ordena dependencias y decisiones y `task.md` vincula cada criterio con su tarea T de GitHub y su evidencia. Si una tarea abarca dos fases, ambas conservan el identificador y precisan la parte que entrega cada una.
+
+Al cierre, el informe de la fase recoge la implementación verificada, las pruebas y sus resultados, los bloqueos y la fase que retomará cada pendiente. Solo se marca `[x]` para un criterio comprobado. Cuando una prueba depende de otro módulo, se registra la dependencia y se conserva abierta hasta poder ejecutarla.
 
 ### 15.2. Contratos de integración
 
