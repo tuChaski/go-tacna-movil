@@ -234,7 +234,7 @@ La consulta en vivo requiere acceso HTTP/Socket.IO desde el teléfono; verificar
 
 ### 12.2. Decisión para el móvil
 
-Se eligieron `react-native-maps` y `expo-location` para usar el proveedor de mapas predeterminado y el permiso de primer plano en Expo Go SDK 57. El navegador conserva la lista accesible. Esta decisión local no cambia DEC-002 en el repositorio de documentación.
+Se eligieron `react-native-maps` y `expo-location` para usar el proveedor de mapas predeterminado y el permiso de primer plano en Expo Go. La rama integrada usa SDK 58 y se verificó el visor en Pixel 10a emulado. En Expo Go se usa la configuración del proveedor incluida en el cliente. El navegador conserva la lista accesible. Esta decisión local no cambia DEC-002 en el repositorio de documentación.
 
 Zustand conserva la flota en memoria por sesión. Los marcadores interpolan posiciones durante 600 ms y derivan el rumbo a partir de 5 m. La ficha consulta el ETA remoto cada 15 s mientras la señal tenga como máximo 60 s. Al cambiar de línea, perder el foco o pasar a segundo plano se libera la sala. Al volver se exige una nueva lista inicial.
 

@@ -11,6 +11,7 @@ import {
 import { failure, type AppError, type Result } from "../../../types/api";
 import {
   isRoute,
+  isGeoJsonLineString,
   isRoutePage,
   type GeoPosition,
   type Route,
@@ -70,10 +71,23 @@ function toCacheRoute(route: Route): Route {
 export async function getRoutes(client: HttpClient = httpClient, page = 1) {
   if (!isPositiveInteger(page))
     return failure("CONTRACT", "La página del catálogo no es válida.");
-  return client.request(
+  const result = await client.request(
     { path: page === 1 ? "rutas" : `rutas?page=${page}` },
-    isRoutePage,
+    isRecord,
   );
+  if (!result.ok) return result;
+  const raw = result.data.data;
+  // Una geometría inutilizable solo impide dibujar esa línea. Se valida
+  // el resto de la página antes de publicar o almacenar el catálogo.
+  const payload = {
+    ...raw,
+    data: Array.isArray(raw.data) ? raw.data.map((item: unknown) =>
+      isRecord(item) && item.trazado_ruta != null && !isGeoJsonLineString(item.trazado_ruta)
+        ? { ...item, trazado_ruta: null } : item,
+    ) : raw.data,
+  };
+  if (!isRoutePage(payload)) return failure("CONTRACT", "El catálogo recibido tiene un formato inesperado.");
+  return { ok: true as const, data: { ...result.data, data: payload } };
 }
 
 /** Metadatos internos de almacenamiento; no forman parte de la respuesta REST. */
