@@ -76,25 +76,24 @@ export function createPassengerFleet(routeId: number, client = socketClient) {
           },
         });
       }),
-      client.on("micro:stopped", ({ microId }) =>
-        changeStatus(microId, "detenido"),
-      ),
-      client.on("micro:offline", ({ microId, lastSeen }) =>
-        changeStatus(microId, "desconectado", lastSeen),
-      ),
+      client.on("micro:stopped", ({ microId }) => {
+        // El fin del recorrido retira la unidad también de la próxima instantánea.
+        const { units } = store.getState();
+        if (!units[microId]) return;
+        const remaining = { ...units };
+        delete remaining[microId];
+        store.setState({ units: remaining });
+      }),
+      client.on("micro:offline", ({ microId, lastSeen }) => {
+        // Una pérdida de señal conserva el marcador si corresponde al último reporte.
+        const { units } = store.getState();
+        const unit = units[microId];
+        if (unit && unit.lastSeen === lastSeen)
+          store.setState({
+            units: { ...units, [microId]: { ...unit, status: "desconectado" } },
+          });
+      }),
     ];
-    /** Los eventos sin ruta solo afectan a micros conocidos en la instantánea actual. */
-    function changeStatus(
-      id: number,
-      status: MicroPosition["status"],
-      lastSeen?: number,
-    ) {
-      const { units } = store.getState();
-      const unit = units[id];
-      if (!unit || (lastSeen !== undefined && unit.lastSeen !== lastSeen))
-        return;
-      store.setState({ units: { ...units, [id]: { ...unit, status } } });
-    }
     const joined = client.subscribe(routeId);
     if (joined.ok) {
       cleanups.push(joined.data);
