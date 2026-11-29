@@ -134,9 +134,12 @@ function RouteTracking({ route }: { route: Route }) {
   useEffect(
     () =>
       session.store.subscribe((state) => {
-        if (state.phase !== "ready") select(undefined);
+        // Al retirarse la unidad se cierra su ficha. Un recorrido posterior del
+        // mismo micro requiere que el pasajero vuelva a seleccionarlo.
+        if (selectedId !== undefined && !state.units[selectedId])
+          select(undefined);
       }),
-    [session],
+    [session, selectedId],
   );
   return (
     <>

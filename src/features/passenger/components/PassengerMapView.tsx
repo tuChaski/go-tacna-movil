@@ -1,12 +1,19 @@
 import { useWindowDimensions } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
-import { colors, routeColor } from "../../../theme";
+import { routeColor } from "../../../theme";
 import { getSignalFreshness } from "../../../utils/eta";
 import { memo, useEffect, useRef, useState } from "react";
 import MapView, { Marker, Polyline } from "react-native-maps";
 
 import type { MapCoordinate } from "../../../utils/geo";
 import type { PassengerUnit } from "../../../store/passengerFleet";
+
+// El mapa nativo reutiliza estas imágenes locales al mover los micros. El
+// parabrisas apunta al norte en el recurso y el rumbo gira sobre su centro.
+const busImages = {
+  live: require("../../../../assets/images/bus-live.png"),
+  stale: require("../../../../assets/images/bus-stale.png"),
+};
 
 export interface PassengerMapProps {
   fitRequest?: number;
@@ -63,10 +70,12 @@ const UnitMarker = memo(function UnitMarker({
       title={`Micro ${unit.microId}`}
       rotation={unit.heading ?? 0}
       flat={unit.heading !== undefined}
-      pinColor={
+      anchor={{ x: 0.5, y: 0.5 }}
+      zIndex={1}
+      image={
         stale || unit.status === "desconectado"
-          ? colors.muted
-          : routeColor(unit.rutaId)
+          ? busImages.stale
+          : busImages.live
       }
       onPress={() => onSelect(unit.microId)}
     />

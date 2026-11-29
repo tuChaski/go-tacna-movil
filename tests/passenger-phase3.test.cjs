@@ -368,12 +368,15 @@ test("seguimiento por sala, orden de eventos, reconexión y liberación", () => 
     events.emit("micro:position", { ...unit, rutaId: 3, lastSeen: 2000 });
     events.emit("micro:position", { ...unit, lastSeen: 999 });
     assert.equal(read().units[7].lastSeen, 1000);
-    events.emit("micro:stopped", { microId: 7 });
-    assert.equal(read().units[7].status, "detenido");
     events.emit("micro:offline", { microId: 7, lastSeen: 900 });
-    assert.equal(read().units[7].status, "detenido");
+    assert.equal(read().units[7].status, "moviendo");
     events.emit("micro:offline", { microId: 7, lastSeen: 1000 });
     assert.equal(read().units[7].status, "desconectado");
+    events.emit("micro:position", { ...unit, microId: 8 });
+    events.emit("micro:stopped", { microId: 7 });
+    events.emit("micro:stopped", { microId: 7 });
+    events.emit("micro:offline", { microId: 7, lastSeen: 1000 });
+    assert.deepEqual(Object.keys(read().units), ["8"]);
     socket.disconnect();
     assert.equal(read().phase, "offline");
     open();
