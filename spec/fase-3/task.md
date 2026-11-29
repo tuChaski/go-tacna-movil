@@ -2,6 +2,8 @@
 
 ## Estado documental
 
+**Cierre de la entrega de Fase 3 (28/11/2026).** En Android físico se verificaron la selección y los trazados de las demos 14 y 15. La demo 15 conservó el trazado visible al mostrar «Estás sin conexión» y ofreció reintentar. Las capturas con «Esperando la lista de micros» acreditan la espera inicial. Quedan para seguimiento en Fase 4 las verificaciones abiertas de ubicación y cámara, reapertura desde caché, accesibilidad y comparación visual, y la prueba conductor–pasajero con telemetría, ETA y reconexión. Se conservan abiertas sus casillas hasta obtener evidencia. Paraderos e ida/vuelta siguen condicionados a contratos oficiales.
+
 - **Spec:** `spec/fase-3/spec.md` (alcance implementable y dependencias explícitas).
 - **Plan:** `spec/fase-3/plan.md` (seguimiento integrado; validación de campo pendiente).
 - **Fase:** 3 — Módulo Pasajero (Mapa, Rutas, Tiempo Real y ETA).
@@ -9,6 +11,24 @@
 - **Rama de implementación activa:** `feature/mobile-phase-3-passenger-live`, creada desde `origin/develop` actualizado en `b2708aa` (PR #2 integrado).
 
 Las tareas cubren composición visual del mapa principal, ubicación de primer plano, catálogo y caché, telemetría por ruta, animación, distancia, ETA remoto y frescura. Paraderos y sentidos separados dependen de contratos oficiales. Modo Conductor, GPS en segundo plano, funciones complementarias y pruebas de campo siguen en Fases 4–6[cite: 1]. La implementación actual es parcial y no cierra los pendientes de dispositivo/usabilidad de Fase 2.
+
+## Verificación en la rama integrada (28/11/2026)
+
+- Se publicaron en el catálogo local de Transportes Tacna S.A.C. `DEMO Municipal - Bohemia` (ID 14, 137 puntos) y `DEMO La Cultura - Centro` (ID 15, 147 puntos). Tras el alta administrativa se verificaron ambas por la API pública sin sesión. Sus trazados permiten probar selección y cámara sin una unidad transmitiendo.
+
+- En `recorridos/` se incluyen dos geometrías de demostración para el catálogo local. OSRM calculó recorridos de conducción sobre datos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright). `demo-municipal-bohemia.geojson` contiene 137 puntos (5,97 km) y `demo-la-cultura-centro.geojson`, 147 (4,00 km). Para registrarlos, un administrador de la empresa de pruebas envía cada geometría como `trazado_ruta` a `POST /api/v1/rutas`, junto con `empresa_id` y un `nombre_ruta` con prefijo `DEMO`. Su publicación está pendiente.
+
+- Confirmación posterior en Android físico: el pasajero abrió el catálogo por Wi-Fi, seleccionó `10-b` y vio su trazado en el mapa. La ficha mostró «Ver unidades · 0». El recorrido de una unidad y su ETA siguen pendientes de telemetría real.
+
+- Reprueba posterior desde la PC: tras recrear `nginx` con `GATEWAY_BIND_HOST=192.168.1.4` para esa ejecución, `GET /api/v1/rutas` devolvió HTTP 200 por Wi-Fi (dirección LAN). La línea `10-b` tiene ID 9 y trazado. Por transporte WebSocket, `route:join` de esa línea recibió `route:joined` con cero micros. Falta repetir el flujo en Android tras el cambio y observar una unidad transmitiendo para verificar movimiento y ETA. El `.env` de infraestructura conserva su valor local original.
+
+- En Android físico, Expo Go abrió la portada, el acceso de demostración y el mapa de Tacna. Chrome devolvió `ERR_CONNECTION_ABORTED` al consultar el catálogo por Wi-Fi. En Windows, Docker escucha únicamente en `127.0.0.1:8001`. La prueba del catálogo en teléfono queda pendiente de publicar el gateway en la interfaz LAN y repetir la consulta.
+
+- Base revisada: PR #5 integrado, Expo SDK 58. Decisión de proveedor y parámetros en el apartado 12.2 del plan. La revisión del rediseño incluye capturas en emulador Android y pruebas de navegación.
+- Un GeoJSON mal formado se trata como trazado ausente para esa línea. Se conservan su identidad, la sala de seguimiento y las demás rutas. Una prueba recorre lectura HTTP y caché y verifica que la línea vecina conserva su geometría.
+- TypeScript y lint aprobados. Pasaron 31 pruebas de servicios y 23 de interfaz. Metro iniciado con `npx expo start --port 8097` sirvió el paquete Android completo (HTTP 200).
+- En este equipo la API en 127.0.0.1:8001 respondió 200. En la IP configurada para el teléfono (192.168.1.4) se rechazaron las conexiones al catálogo y a Socket.IO en 8001, a Node en 3001 y al proxy en 8080. En loopback también se rechazó 3001.
+- Siguen abiertas la prueba física de permiso/GPS, cámara y persistencia de caché; la de movimiento, frescura, ETA y reconexión con telemetría real; y la revisión Figma/TalkBack del flujo de pasajero con unidades. Los conteos siguientes corresponden a ejecuciones anteriores.
 
 ## Estado vigente del seguimiento por línea
 
@@ -44,8 +64,8 @@ No duplicar clientes HTTP o WebSocket ni meter lógica de cálculo dentro de los
   - Registrar ausencia de contratos de paraderos/sentidos y disponibilidad real de catálogo, Socket.IO y ETA. Detener solo la integración afectada ante discrepancias.
   - Verificado: cinco remotos consultados; PR #2 en base; API local 200, Socket.IO 404 y puerto 3001 sin servicio. Incompatibilidad inicial reproducida en develop y corregida en la revisión posterior 9fe9bd0. Conexión desde teléfono no comprobada.
 
-- [ ] **T3.0.2: Elegir SDK y registrar parámetros de integración**
-  - Consultar documentación de la versión instalada de Expo (SDK 57 al revisar) y registrar ADR del proveedor, ubicación, claves y compatibilidad comprobada en Expo Go.
+- [x] **T3.0.2: Elegir SDK y registrar parámetros de integración**
+  - Consultar documentación de la versión instalada de Expo (SDK 58 en la rama integrada) y registrar ADR del proveedor, ubicación, claves y compatibilidad comprobada en Expo Go.
   - Documentar las dependencias estructurales que se incorporarán, incluido el store del dominio conforme a la Constitución; reutilizar AsyncStorage y los clientes centrales.
   - Registrar frecuencia de consulta ETA y umbral de movimiento para rumbo visual antes de activarlos. Políticas iniciales: aviso de señal tras 60s y TTL de catálogo de 24h, configurables y separadas del contrato.
   - Conservar `npx expo start` como único flujo para levantar/probar la app; no resolver incompatibilidades mediante builds nativos.
@@ -79,7 +99,7 @@ No duplicar clientes HTTP o WebSocket ni meter lógica de cálculo dentro de los
   - Revalidar al vencer. Si se ofrece catálogo vencido sin red, señalar antigüedad; no persistir ubicaciones personales, posiciones o ETA como catálogo.
   - Verificado: paginación/caché con pruebas automatizadas y consulta HTTP real de tres rutas con geometría. Driver nativo aislado; la pantalla ya consume el catálogo. Persistencia en teléfono pendiente.
 
-- [ ] **T3.2.2: Dibujar trazado contractual y tolerar geometría ausente**
+- [x] **T3.2.2: Dibujar trazado contractual y tolerar geometría ausente**
   - Convertir GeoJSON `LineString` `[lng,lat]` al visor y representar el `trazado_ruta` disponible.
   - Mostrar aviso cuando falte geometría sin bloquear consulta de unidades. No inventar sentidos duplicando o invirtiendo el trazado.
 
@@ -120,7 +140,7 @@ No duplicar clientes HTTP o WebSocket ni meter lógica de cálculo dentro de los
   - Usar `lastSeen` en ms, advertir tras más de 60s e invalidar ETA. Una fecha futura no prueba frescura. No confundir ese aviso visual con el estado desconectado del servidor, documentado en 120s por defecto.
   - Avance parcial verificado: DTO/validadores de ETA, `SocketClient.requestEta`, cancelación/desconexión/timeout y utilidades de distancia, conversión, frescura, elegibilidad y formato. La ficha ya consume el cliente ETA con referencia de primer plano. Falta la medición con un micro real.
 
-- [ ] **T3.4.2: Pruebas unitarias, chequeo estático y verificación con `npx expo start`**
+- [x] **T3.4.2: Pruebas unitarias, chequeo estático y verificación con `npx expo start`**
   - Probar distancia, conversión de coordenadas, rumbo sin movimiento, frescura/fechas futuras, validación de ETA y timeout.
   - Probar lista inicial, reconexión, mensajes antiguos, parada/desconexión, cambio de ruta y limpieza; paginación, TTL, origen y corrupción de caché; regresión de UI y regla de tres acciones.
   - Verificar que TypeScript (`tsc`) y el linter pasen sin errores y probar el arranque/flujo mediante `npx expo start` (sin generar `.apk`).

@@ -63,6 +63,21 @@ const route = {
 };
 const reference = { lat: -18.015, lng: -70.254 };
 
+test("un trazado inválido conserva la línea seleccionable y el trazado válido de su vecina", async () => {
+  const client = new HttpClient(baseUrl, async () => Response.json(page([
+    { ...route, id: 1, trazado_ruta: { type: "LineString", coordinates: [[999, 0]] } },
+    route,
+  ])));
+  const catalog = new PassengerCatalogService(baseUrl, client, storageFixture().storage);
+  for (const source of ["network", "cache"]) {
+    const result = await catalog.load();
+    assert.equal(result.data.source, source);
+    assert.deepEqual(result.data.routes.map(item => item.id), [1, route.id]);
+    assert.equal(result.data.routes[0].trazado_ruta, null);
+    assert.deepEqual(result.data.routes[1].trazado_ruta, route.trazado_ruta);
+  }
+});
+
 /** Respuesta paginada del contrato; los datos son de prueba, no un backend en vivo. */
 function page(data, current = 1, last = 1) {
   return {

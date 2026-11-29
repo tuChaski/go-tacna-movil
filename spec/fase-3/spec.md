@@ -74,7 +74,7 @@ Como pasajero, quiero ver el tiempo estimado de llegada de la unidad y saber si 
 ### 4.1. Mapa y geolocalización del usuario — F3-C01
 
 **FR-001 — Visor de mapa y ubicación actual**
-La aplicación deberá integrar un SDK de mapas cuyo funcionamiento se haya comprobado en Expo Go con la versión instalada de Expo (SDK 57 al revisar), solicitar permiso de ubicación en primer plano de forma explicada y centrar la cámara en la ubicación actual del pasajero[cite: 1]. La elección de proveedor, claves y limitaciones se documentará antes de instalar dependencias; no se elegirá una alternativa que exija un build nativo para estas pruebas.
+La aplicación deberá integrar un SDK de mapas cuyo funcionamiento se haya comprobado en Expo Go con la versión instalada de Expo (SDK 58 en la rama integrada), solicitar permiso de ubicación en primer plano de forma explicada y centrar la cámara en la ubicación actual del pasajero[cite: 1]. La elección de proveedor, claves y limitaciones se documentará antes de instalar dependencias; no se elegirá una alternativa que exija un build nativo para estas pruebas.
 
 **FR-002 — Respaldo ante permiso denegado o ubicación no disponible**
 Si el usuario niega el permiso de ubicación o el GPS está desactivado, la vista deberá mostrar el estado correspondiente en español y permitir seguir explorando rutas y unidades en el mapa sin bloquear la consulta[cite: 1].
