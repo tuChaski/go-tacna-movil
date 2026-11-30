@@ -36,6 +36,20 @@ export const useSession = create<Session>(() => ({
 const update = useSession.setState;
 let currentToken: string | null = null;
 
+/** Consulta el perfil con el token privado vigente. Descarta respuestas de una
+ * cuenta que haya salido durante la petición y aplica el cierre ante un rechazo. */
+export async function loadAccount() {
+  const token = currentToken;
+  if (!token || !useSession.getState().role)
+    return failure("CANCELLED", "Inicia sesión para consultar tu cuenta.");
+  const result = await readProfile(token);
+  if (currentToken !== token)
+    return failure("CANCELLED", "La sesión ha cambiado.");
+  if (!result.ok && [401, 403].includes(result.error.statusCode ?? 0))
+    await endSession("Tu sesión ya no está activa.");
+  return result;
+}
+
 /** Firma peticiones del conductor en la misma sesión que las solicitó. Si el
  * usuario sale durante la consulta, se descarta el resultado privado. */
 export async function driverRequest<T>(
