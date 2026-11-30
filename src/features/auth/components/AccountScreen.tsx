@@ -11,7 +11,9 @@ function AccountContent({
   onBack,
   onLogin,
   onRegister,
+  onFavorites,
 }: {
+  onFavorites?: () => void;
   onBack: () => void;
   onLogin: () => void;
   onRegister: () => void;
@@ -55,6 +57,13 @@ function AccountContent({
         </>
       ) : (
         <>
+          {role === "pasajero" && onFavorites && (
+            <ActionButton
+              title="Mis favoritos"
+              variant="secondary"
+              onPress={onFavorites}
+            />
+          )}
           {error ? (
             <ScreenStateView
               status="error"

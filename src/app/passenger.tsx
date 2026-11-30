@@ -3,7 +3,9 @@ import { AppState } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { PassengerLiveScreen } from "../features/passenger/screens/PassengerLiveScreen";
 import { useSession } from "../features/auth/store/session";
+import { ActionButton } from "../components/ActionButton";
 import { AccountActions } from "../features/auth/components/AccountActions";
+import { FavoriteControl } from "../features/passenger/components/FavoriteControl";
 import { appRoutes } from "../navigation/routes";
 
 /** Desmonta la sesión al salir o pasar a segundo plano. Así ninguna consulta de
@@ -24,6 +26,17 @@ export default function PassengerRoute() {
   }, []);
   return (
     <PassengerLiveScreen
+      favoriteAction={(kind, id) =>
+        role === "pasajero" ? (
+          <FavoriteControl kind={kind} id={id} />
+        ) : (
+          <ActionButton
+            title="Inicia sesión para guardar favoritos"
+            variant="text"
+            onPress={() => router.push("/login")}
+          />
+        )
+      }
       active={focused && active !== "background" && active !== "inactive"}
       account={role ? <AccountActions /> : undefined}
       onBack={role ? undefined : () => router.replace(appRoutes.welcome)}

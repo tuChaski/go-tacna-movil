@@ -23,6 +23,9 @@ export function AppNavigator() {
       <Stack.Protected guard={role !== "conductor"}>
         <Stack.Screen name="passenger" />
       </Stack.Protected>
+      <Stack.Protected guard={role === "pasajero"}>
+        <Stack.Screen name="favorites" />
+      </Stack.Protected>
       <Stack.Protected guard={role === "conductor"}>
         <Stack.Screen name="driver" options={{ gestureEnabled: false }} />
       </Stack.Protected>
