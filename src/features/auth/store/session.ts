@@ -50,15 +50,16 @@ export async function loadAccount() {
   return result;
 }
 
-/** Firma peticiones del conductor en la misma sesión que las solicitó. Si el
+/** Firma peticiones privadas del rol indicado en la misma sesión que las solicitó. Si el
  * usuario sale durante la consulta, se descarta el resultado privado. */
-export async function driverRequest<T>(
+export async function roleRequest<T>(
+  role: Role,
   request: HttpRequest,
   validate: Validator<T>,
 ) {
   const token = currentToken;
-  if (!token || useSession.getState().role !== "conductor") {
-    return failure("CANCELLED", "Inicia sesión como conductor.");
+  if (!token || useSession.getState().role !== role) {
+    return failure("CANCELLED", "Inicia sesión para continuar.");
   }
   const result = await httpClient.request(
     {
@@ -72,6 +73,10 @@ export async function driverRequest<T>(
   if (!result.ok && result.error.statusCode === 401)
     await endSession("Tu sesión ya no está activa.");
   return result;
+}
+/** Conserva el contrato de las operaciones de recorrido del conductor. */
+export function driverRequest<T>(request: HttpRequest, validate: Validator<T>) {
+  return roleRequest("conductor", request, validate);
 }
 let expiration: ReturnType<typeof setTimeout> | undefined;
 

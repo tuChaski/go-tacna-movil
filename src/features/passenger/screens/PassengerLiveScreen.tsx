@@ -34,13 +34,20 @@ import {
   formatEtaMinutes,
 } from "../../../utils/eta";
 
+type FavoriteAction = (
+  kind: "ruta_id" | "micro_id",
+  id: number,
+) => React.ReactNode;
+
 /** Consulta el catálogo al entrar y permite forzar revalidación. Solo la selección
  * activa monta una sala. La galería de ejemplos sigue aislada de esta pantalla. */
 export function PassengerLiveScreen({
+  favoriteAction,
   onBack,
   account,
   active,
 }: {
+  favoriteAction?: FavoriteAction;
   onBack?: () => void;
   account?: React.ReactNode;
   active: boolean;
@@ -91,7 +98,11 @@ export function PassengerLiveScreen({
         />
       )}
       {active && selected && (
-        <RouteTracking key={selected.id} route={selected} />
+        <RouteTracking
+          key={selected.id}
+          route={selected}
+          favoriteAction={favoriteAction}
+        />
       )}
       {active && !selected && (
         <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
@@ -107,7 +118,13 @@ export function PassengerLiveScreen({
 
 /** La lista accesible y los marcadores abren la misma ficha. El regreso desde
  * segundo plano o el cambio de línea monta una sesión con instantánea nueva. */
-function RouteTracking({ route }: { route: Route }) {
+function RouteTracking({
+  route,
+  favoriteAction,
+}: {
+  route: Route;
+  favoriteAction?: FavoriteAction;
+}) {
   const session = useMemo(() => createPassengerFleet(route.id), [route.id]);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => session.start(), [session, attempt]);
@@ -199,6 +216,7 @@ function RouteTracking({ route }: { route: Route }) {
         }}
       >
         <AppText variant="heading">{route.nombre_ruta}</AppText>
+        {favoriteAction?.("ruta_id", route.id)}
         {filteredId !== undefined && (
           <>
             <AppText>Filtro activo · Micro {filteredId}</AppText>
@@ -246,6 +264,7 @@ function RouteTracking({ route }: { route: Route }) {
       {unit && (
         <UnitDetail
           key={unit.microId}
+          favorite={favoriteAction?.("micro_id", unit.microId)}
           unit={unit}
           reference={location.reference}
           onFilter={
@@ -270,12 +289,14 @@ function RouteTracking({ route }: { route: Route }) {
 /** Renueva el ETA remoto cada 15 s solo con referencia y señal reciente. Al perder
  * elegibilidad, cerrar la ficha o cambiar de micro cancela las confirmaciones pendientes. */
 function UnitDetail({
+  favorite,
   unit,
   reference,
   onClose,
   onLocate,
   onFilter,
 }: {
+  favorite?: React.ReactNode;
   unit: PassengerUnit;
   reference?: Coordinates;
   onClose: () => void;
@@ -317,6 +338,7 @@ function UnitDetail({
       ) : (
         <AppText>Llegada aproximada · No disponible</AppText>
       )}
+      {favorite}
       <ActionButton title="Ver ubicación del micro" onPress={onLocate} />
       {onFilter && (
         <ActionButton
