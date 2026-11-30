@@ -1,0 +1,10 @@
+# Plan de ejecución · Fase 4.4
+
+1. **Separar la ficha del filtro.** En `RouteTracking`, dentro de `src/features/passenger/screens/PassengerLiveScreen.tsx`, mantener el identificador del micro filtrado aparte del identificador de la ficha abierta. La clave de montaje de la ruta ya permite empezar con una selección limpia al cambiar de línea.
+2. **Derivar las unidades visibles.** Conservar todas las posiciones en `src/store/passengerFleet.ts`. Aplicar el filtro en la pantalla y usar el mismo resultado para los marcadores de `PassengerMapView`, la lista y el contador. Así un micro oculto sigue recibiendo actualizaciones y reaparece con su posición vigente.
+3. **Conectar las acciones del pasajero.** Añadir la acción de filtrar desde la ficha a la que ya se accede por marcador o por lista. Mostrar qué micro se está siguiendo y dejar «Ver todos los micros» accesible desde la vista filtrada. Reutilizar controles, etiquetas y estilos de la aplicación.
+4. **Resolver cambios de flota.** Distinguir una lista confirmada vacía de una lista temporalmente indisponible. Comprobar la pertenencia de la unidad al recibir una instantánea válida o la retirada del micro. Reutilizar la sala de la línea tanto al filtrar como al restablecer la vista.
+5. **Probar desde la pantalla de pasajero.** Ampliar `tests/passenger-live.ui.test.tsx` con dos unidades controladas de una línea y otra línea de destino. Hacer observable qué identificadores recibe el mapa de prueba y contrastarlos con los elementos de la lista. Cubrir movimiento, restauración, cambio de línea, pérdida de red y fin del recorrido.
+6. **Verificar y registrar.** Ejecutar tipos, lint y pruebas. Abrir la app en Android con `npx expo start`. Registrar por separado resultados con datos controlados y observaciones en Expo Go, indicando cuántas unidades transmitían realmente. Crear `informe.md` al cierre.
+
+Los archivos de implementación ya tienen sus carpetas en `src/features/passenger/`, `src/store/` y `tests/`. Las verificaciones físicas aún abiertas de la fase anterior se pueden aprovechar durante una sesión con unidades activas y conservan su registro en [Fase 4.3](../fase-4.3/task.md).
