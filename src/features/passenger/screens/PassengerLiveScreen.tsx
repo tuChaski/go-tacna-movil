@@ -115,6 +115,7 @@ function RouteTracking({ route }: { route: Route }) {
   const [expanded, setExpanded] = useState(false);
   const [fitRequest, fit] = useState(0);
   const [selectedId, select] = useState<number>();
+  const [filteredId, filterBy] = useState<number>();
   const [target, setTarget] = useState<MapCoordinate>();
   const location = usePassengerLocation();
   const point = useMemo(
@@ -129,7 +130,11 @@ function RouteTracking({ route }: { route: Route }) {
     () => toMapCoordinates(route.trazado_ruta),
     [route.trazado_ruta],
   );
-  const units = Object.values(fleet.units);
+  // El filtro solo cambia la vista. La sala sigue recibiendo posiciones de
+  // toda la línea, incluidas las unidades que el pasajero ha ocultado.
+  const filteredUnit =
+    filteredId === undefined ? undefined : fleet.units[filteredId];
+  const units = filteredUnit ? [filteredUnit] : Object.values(fleet.units);
   const unit = selectedId === undefined ? undefined : fleet.units[selectedId];
   useEffect(
     () =>
@@ -138,8 +143,16 @@ function RouteTracking({ route }: { route: Route }) {
         // mismo micro requiere que el pasajero vuelva a seleccionarlo.
         if (selectedId !== undefined && !state.units[selectedId])
           select(undefined);
+        // Una interrupción vacía temporalmente la lista. Esperamos datos
+        // confirmados antes de concluir que la unidad abandonó la línea.
+        if (
+          state.phase === "ready" &&
+          filteredId !== undefined &&
+          !state.units[filteredId]
+        )
+          filterBy(undefined);
       }),
-    [session, selectedId],
+    [session, selectedId, filteredId],
   );
   return (
     <>
@@ -186,12 +199,20 @@ function RouteTracking({ route }: { route: Route }) {
         }}
       >
         <AppText variant="heading">{route.nombre_ruta}</AppText>
+        {filteredId !== undefined && (
+          <>
+            <AppText>Filtro activo · Micro {filteredId}</AppText>
+            <ActionButton
+              title="Ver todos los micros"
+              variant="outline"
+              onPress={() => filterBy(undefined)}
+            />
+          </>
+        )}
         {fleet.phase === "ready" && (
           <ActionButton
             variant="secondary"
-            title={
-              expanded ? "Ocultar unidades" : `Ver unidades · ${units.length}`
-            }
+            title={`${expanded ? "Ocultar unidades" : "Ver unidades"} · ${units.length}`}
             onPress={() => setExpanded(!expanded)}
           />
         )}
@@ -227,6 +248,14 @@ function RouteTracking({ route }: { route: Route }) {
           key={unit.microId}
           unit={unit}
           reference={location.reference}
+          onFilter={
+            filteredId === unit.microId
+              ? undefined
+              : () => {
+                  filterBy(unit.microId);
+                  select(undefined);
+                }
+          }
           onClose={() => select(undefined)}
           onLocate={() => {
             setTarget({ latitude: unit.lat, longitude: unit.lng });
@@ -245,11 +274,13 @@ function UnitDetail({
   reference,
   onClose,
   onLocate,
+  onFilter,
 }: {
   unit: PassengerUnit;
   reference?: Coordinates;
   onClose: () => void;
   onLocate: () => void;
+  onFilter?: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -287,6 +318,14 @@ function UnitDetail({
         <AppText>Llegada aproximada · No disponible</AppText>
       )}
       <ActionButton title="Ver ubicación del micro" onPress={onLocate} />
+      {onFilter && (
+        <ActionButton
+          title="Solo este micro"
+          accessibilityLabel={`Mostrar solo el micro ${id}`}
+          variant="outline"
+          onPress={onFilter}
+        />
+      )}
     </BottomSheetCard>
   );
 }
