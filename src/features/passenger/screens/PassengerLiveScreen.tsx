@@ -63,6 +63,9 @@ export function PassengerLiveScreen({
   const [message, setMessage] = useState("Cargando líneas…");
   const [attempt, setAttempt] = useState(0);
   const [routeId, setRouteId] = useState<number>();
+  // La consulta explícita sobrevive al diálogo del sistema. La flota y el ETA
+  // siguen desmontándose mientras la pantalla pierde actividad.
+  const location = usePassengerLocation();
   useEffect(() => {
     let active = true;
     void passengerCatalogService
@@ -88,6 +91,7 @@ export function PassengerLiveScreen({
           key={selected.id}
           premium={premium}
           route={selected}
+          location={location}
           favoriteAction={favoriteAction}
         />
       )
@@ -113,7 +117,10 @@ export function PassengerLiveScreen({
             label: routeLabel(route.nombre_ruta),
             description: "",
           }))}
-          onSelect={setRouteId}
+          onSelect={(id) => {
+            if (id !== routeId) location.reset();
+            setRouteId(id);
+          }}
         />
       )}
       {active &&
@@ -134,10 +141,12 @@ export function PassengerLiveScreen({
 /** La lista accesible y los marcadores abren la misma ficha. El regreso desde
  * segundo plano o el cambio de línea monta una sesión con instantánea nueva. */
 function RouteTracking({
+  location,
   premium,
   route,
   favoriteAction,
 }: {
+  location: ReturnType<typeof usePassengerLocation>;
   premium: boolean;
   route: Route;
   favoriteAction?: FavoriteAction;
@@ -154,7 +163,6 @@ function RouteTracking({
     microId: number;
     point: MapCoordinate;
   }>();
-  const location = usePassengerLocation();
   const point = useMemo(
     () =>
       location.reference && {

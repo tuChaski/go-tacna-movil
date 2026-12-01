@@ -25,3 +25,7 @@
 - [x] Redactar informe.md y actualizar las casillas con evidencia de cada resultado.
 
 Los resultados y las condiciones pendientes se detallan en el [informe de la fase](informe.md).
+
+## Evidencia posterior en 6.1
+
+Consultar la [matriz de 6.1](../fase-6.1/matriz.md) y su [informe de cierre técnico](../fase-6.1/informe.md) para las comprobaciones Android posteriores. Las pruebas humanas y de campo pendientes conservan su referencia en la tabla de cierre de ese informe.

@@ -1,5 +1,5 @@
-import { Stack } from "expo-router";
-import { useEffect } from "react";
+import { router, Stack } from "expo-router";
+import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { restore, useSession } from "../features/auth/store/session";
 import { ScreenStateView } from "../components/ScreenStateView";
@@ -7,6 +7,14 @@ import { ScreenStateView } from "../components/ScreenStateView";
 /** El servidor confirma el rol al abrir o reanudar. El invitado conserva el mapa público. */
 export function AppNavigator() {
   const { role, ready } = useSession();
+  const previousRole = useRef(role);
+  useEffect(() => {
+    // Al confirmar acceso o restaurarlo, llevar al usuario a la pantalla de su
+    // rol. Las visitas posteriores a cuenta y favoritos conservan su destino.
+    if (ready && role && previousRole.current !== role)
+      router.replace(role === "conductor" ? "/driver" : "/passenger");
+    previousRole.current = role;
+  }, [role, ready]);
   useEffect(() => {
     void restore();
     const subscription = AppState.addEventListener("change", (state) => {

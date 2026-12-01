@@ -26,3 +26,7 @@
 - [x] Redactar informe.md con versiones, resultados, evidencia y pendientes. Actualizar solo las casillas verificadas.
 
 - [x] Comprobar con pruebas controladas la solicitud de sonido única, el aviso visual y la separación entre aforo desconocido y capacidad nominal. La audición en Android sigue pendiente. [Informe](informe.md)
+
+## Evidencia posterior en 6.1
+
+Consultar la [matriz de 6.1](../fase-6.1/matriz.md) y su [informe de cierre técnico](../fase-6.1/informe.md) para las comprobaciones Android posteriores. Las pruebas humanas y de campo pendientes conservan su referencia en la tabla de cierre de ese informe.
