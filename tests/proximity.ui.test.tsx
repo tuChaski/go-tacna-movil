@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent } from "@testing-library/react-native";
 import { ProximityAlert } from "../src/features/passenger/components/ProximityAlert";
 import { OccupancyInfo } from "../src/features/passenger/components/OccupancyInfo";
 import { httpClient } from "../src/services/api/httpClient";
@@ -7,7 +7,45 @@ const mockPlayer = {
   pause: jest.fn(),
   seekTo: jest.fn(async () => {}),
 };
-jest.mock("expo-audio", () => ({ useAudioPlayer: () => mockPlayer }));
+jest.mock("expo-audio", () => ({
+  useAudioPlayer: () => mockPlayer,
+  useAudioPlayerStatus: () => ({ isLoaded: true }),
+}));
+
+test("un reporte ligeramente futuro se reevalúa al avanzar el reloj sin otra posición", async () => {
+  jest.useFakeTimers();
+  mockPlayer.play.mockClear();
+  let view: Awaited<ReturnType<typeof render>> | undefined;
+  try {
+    const point = { lat: -18, lng: -70 };
+    const unit = {
+      ...point,
+      microId: 20,
+      rutaId: 16,
+      status: "moviendo" as const,
+      speed: 12,
+      lastSeen: Date.now() + 500,
+    };
+    view = await render(
+      <ProximityAlert
+        reference={point}
+        units={{ 20: unit }}
+        busy={false}
+        onLocate={jest.fn()}
+      />,
+    );
+    await fireEvent.press(screen.getByText("Avisarme a 200 m"));
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    await act(() => jest.advanceTimersByTime(5000));
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  } finally {
+    await view?.unmount();
+    jest.useRealTimers();
+    mockPlayer.play.mockClear();
+  }
+});
 
 test("una posición reciente dentro del radio dispara el aviso una sola vez", async () => {
   const point = { lat: -18, lng: -70 };
@@ -47,15 +85,13 @@ test("una posición reciente dentro del radio dispara el aviso una sola vez", as
 });
 
 test("la capacidad nominal se presenta separada del aforo desconocido", async () => {
-  const request = jest
-    .spyOn(httpClient, "request")
-    .mockResolvedValue({
-      ok: true,
-      data: {
-        statusCode: 200,
-        data: { data: { id: 16, capacidad_pasajeros: 22 } },
-      },
-    });
+  const request = jest.spyOn(httpClient, "request").mockResolvedValue({
+    ok: true,
+    data: {
+      statusCode: 200,
+      data: { data: { id: 16, capacidad_pasajeros: 22 } },
+    },
+  });
   try {
     await render(<OccupancyInfo id={16} />);
     expect(

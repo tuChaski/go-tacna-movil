@@ -10,6 +10,8 @@ Levantar con npx expo start. Confirmar que ambos dispositivos pueden cargar el p
 
 ## 2. Fijar el método de medición
 
+El usuario confirmó un teléfono físico además del emulador. Con esa disponibilidad puede ejecutarse un ensayo local con un rol en el teléfono y otro en el emulador, y medir el consumo del teléfono para ese rol. Si se intercambian roles, registrar sesiones independientes. Para el recorrido fuera de la Wi-Fi, confirmar primero acceso al servidor y quién operará cada cliente. La evidencia de consumo del emulador conserva su carácter de diagnóstico local.
+
 | Medición | Método y datos requeridos |
 | --- | --- |
 | Duración | Registrar inicio y fin con reloj sincronizado. Conservar interrupciones y tiempo efectivo. |

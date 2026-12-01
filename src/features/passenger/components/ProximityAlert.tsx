@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAudioPlayer } from "expo-audio";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { View } from "react-native";
 import { AppText } from "../../../components/AppText";
 import { ActionButton } from "../../../components/ActionButton";
@@ -23,10 +23,19 @@ export function ProximityAlert({
 }) {
   const [radius, setRadius] = useState<number>();
   const [arrived, setArrived] = useState<number>();
+  const [, refresh] = useState(0);
+  // Reevalúa la muestra al avanzar el reloj, incluso si el reporte llegó unos
+  // milisegundos antes de que el reloj local alcanzara su timestamp.
+  useEffect(() => {
+    if (!radius || arrived !== undefined) return;
+    const timer = setInterval(() => refresh((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [radius, arrived]);
   const fired = useRef(false);
   const player = useAudioPlayer(
     require("../../../../assets/audio/arrival.wav"),
   );
+  const audio = useAudioPlayerStatus(player);
   const near =
     reference && radius && arrived === undefined
       ? Object.values(units).find(
@@ -38,11 +47,11 @@ export function ProximityAlert({
       : undefined;
   if (near) setArrived(near.microId);
   useEffect(() => {
-    if (arrived !== undefined && !fired.current) {
+    if (arrived !== undefined && audio.isLoaded && !fired.current) {
       fired.current = true;
       player.play();
     }
-  }, [arrived, player]);
+  }, [arrived, player, audio.isLoaded]);
   function reset() {
     player.pause();
     void player.seekTo(0).catch(() => {});
@@ -66,6 +75,17 @@ export function ProximityAlert({
             El micro {arrived} está a {radius} m o menos de tu punto de espera.
           </AppText>
           <ActionButton title="Entendido" onPress={reset} />
+          <ActionButton
+            title="Reproducir aviso"
+            variant="outline"
+            disabled={!audio.isLoaded}
+            onPress={() =>
+              void player
+                .seekTo(0)
+                .then(() => player.play())
+                .catch(() => {})
+            }
+          />
         </>
       ) : radius ? (
         <>
