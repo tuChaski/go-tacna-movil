@@ -22,3 +22,7 @@
 - [ ] **T103/T074.** Contar toques en el dispositivo desde la línea hasta la ubicación pasando por el marcador. Con TalkBack, abrir y cerrar la ficha y confirmar dónde queda el foco. Comprobar también el texto ampliado.
 - [ ] **T048/T101.** En Android físico comprobar permiso concedido y denegado, GPS apagado, centrado y reapertura desde disco con la API inaccesible.
 - [x] Ejecutar TypeScript, lint y las pruebas de servicios e interfaz. Registrar los resultados por dispositivo.
+
+## Evidencia posterior en 6.1
+
+Consultar la [matriz de 6.1](../fase-6.1/matriz.md) y su [informe de cierre técnico](../fase-6.1/informe.md) para las comprobaciones Android posteriores. Las pruebas humanas y de campo pendientes conservan su referencia en la tabla de cierre de ese informe.

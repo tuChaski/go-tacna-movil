@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Location from "expo-location";
 jest.mock("expo-audio", () => ({ useAudioPlayer: jest.fn() }));
 import { PassengerLiveScreen } from "../src/features/passenger/screens/PassengerLiveScreen";
 import { passengerCatalogService } from "../src/features/passenger/services/catalogService";
@@ -24,7 +25,12 @@ jest.mock("../src/features/passenger/components/PassengerMapView", () => ({
 jest.mock("../src/features/passenger/services/catalogService", () => ({
   passengerCatalogService: { load: jest.fn() },
 }));
-jest.mock("expo-location", () => ({}));
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
 jest.mock("../src/services/websocket/socketClient", () => ({
   socketClient: {
     setPassengerToken: jest.fn(),
@@ -159,7 +165,7 @@ async function openFleet(screenElement = <PassengerLiveScreen active />) {
       routes: [route, { ...route, id: 17, nombre_ruta: "Línea Norte" }],
     },
   });
-  await render(screenElement);
+  const view = await render(screenElement);
   await fireEvent.press(await screen.findByLabelText("Seleccionar Línea Sur"));
   const first: ActiveUnits["micros"][number] = {
     microId: 7,
@@ -190,6 +196,7 @@ async function openFleet(screenElement = <PassengerLiveScreen active />) {
     await press("Mostrar solo el micro 7");
   }
   return {
+    view,
     first,
     second,
     emit,
@@ -231,6 +238,41 @@ test("mapa, contador y lista comparten el filtro y recuperan las posiciones más
   expect(map().units.map((u) => u.lat)).toEqual([-18.01, -18.02]);
   expect(screen.getByText("Micro 8 · moviendo")).toBeTruthy();
   expect(screen.getByText("Ocultar unidades · 2")).toBeTruthy();
+});
+
+test("la referencia pendiente sobrevive al diálogo del sistema y centra la cámara al volver", async () => {
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({granted: true} as never);
+  jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
+  let finish!: (v: unknown) => void;
+  jest.mocked(Location.getCurrentPositionAsync).mockImplementationOnce(() => new Promise(resolve => {finish=resolve as never;}));
+  const {view,map}=await openFleet();
+  await fireEvent.press(screen.getByLabelText("Usar mi ubicación para estimar la llegada"));
+  await view.rerender(<PassengerLiveScreen active={false}/>);
+  await act(async()=>finish({coords:{latitude:-18.013,longitude:-70.24}}));
+  await view.rerender(<PassengerLiveScreen active/>);
+  expect(map().location).toEqual({latitude:-18.013,longitude:-70.24});
+  expect(map().target).toEqual(map().location);
+  await fireEvent.press(screen.getByLabelText("Seleccionar Línea Norte"));
+  expect(map().location).toBeUndefined();
+});
+
+test("perder Premium y cambiar de línea descartan la activación de cercanía", async () => {
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({granted:true} as never);
+  jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({coords:{latitude:-18.013,longitude:-70.24}} as never);
+  const screenFor = (premium: boolean) => <PassengerLiveScreen active trackingAccess={renderRoute => renderRoute(premium)} />;
+  const {view}=await openFleet(screenFor(true));
+  await fireEvent.press(screen.getByLabelText("Usar mi ubicación para estimar la llegada"));
+  await fireEvent.press(screen.getByText("Avisarme a 200 m"));
+  expect(screen.getByText(/Alerta activa a 200/)).toBeTruthy();
+  await view.rerender(screenFor(false));
+  expect(screen.queryByText(/Alerta activa/)).toBeNull();
+  await view.rerender(screenFor(true));
+  expect(screen.getByText("Avisarme a 200 m")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Avisarme a 500 m"));
+  await fireEvent.press(screen.getByLabelText("Seleccionar Línea Norte"));
+  expect(screen.queryByText(/Alerta activa/)).toBeNull();
+  expect(screen.getByText("Usar mi ubicación como punto de espera")).toBeTruthy();
 });
 
 test("la señal antigua y la reconexión conservan el filtro hasta confirmar una retirada", async () => {

@@ -29,3 +29,7 @@
 - [x] Verificar visualmente en Pixel_10a el mapa real como invitado y gratuito, y el cambio de tres a dos unidades en un escenario Premium aislado.
 - [ ] Probar las dos cuentas con Expo Go en Android y guardar evidencia anonimizada.
 - [x] Redactar [informe.md](informe.md) con los resultados de integración, evidencia del emulador y comprobación pendiente en desarrollo.
+
+## Evidencia posterior en 6.1
+
+Consultar la [matriz de 6.1](../fase-6.1/matriz.md) y su [informe de cierre técnico](../fase-6.1/informe.md) para las comprobaciones Android posteriores. Las pruebas humanas y de campo pendientes conservan su referencia en la tabla de cierre de ese informe.

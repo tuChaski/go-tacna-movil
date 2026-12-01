@@ -53,5 +53,12 @@ export function usePassengerLocation() {
       if (current === generation.current) setBusy(false);
     }
   }
-  return { reference, notice, busy, locate };
+  /** Descarta la referencia y cualquier solicitud de la línea anterior. */
+  function reset() {
+    generation.current++;
+    setReference(undefined);
+    setNotice("");
+    setBusy(false);
+  }
+  return { reference, notice, busy, locate, reset };
 }

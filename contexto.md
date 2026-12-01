@@ -80,3 +80,11 @@ Cada informe de fase incluirá un apartado «Qué falta del backend para complet
 La [constitución técnica](spec/contitution.md) define la arquitectura común. Cada fase usa `spec.md` para alcance y aceptación, `plan.md` para decisiones y dependencias, y `task.md` para resultados y evidencia. Una prueba pendiente conserva su referencia original y la fase donde se verificará. Para [T061](https://github.com/tuChaski/go-tacna-frontend/issues/29), la evidencia disponible es ejecución y navegación en Android físico mediante Expo Go.
 
 Antes de crear una carpeta de trabajo en spec/, leer este contexto y contrastar las tareas de GitHub. Las nuevas ramas usarán nombres descriptivos en español, sin espacios ni tildes, con prefijo técnico feature/. Cuando exista una tarea específica, incluir su identificador según la guía Git del equipo.
+
+## Ajuste de alcance acordado · 01/12/2026
+
+El usuario pospone la ocupación actual del micro. Esta función se mantiene en el backlog y deja de condicionar el cierre de 6.1. Se continúa con ubicación, ETA, alertas, accesibilidad y las pruebas restantes. La capacidad nominal existente se conserva como dato de la unidad.
+
+## Resultado técnico de 6.1 · 01/12/2026
+
+La aceptación técnica de sesión, favoritos, ubicación, caché, planes y cercanía se consolidó en spec/fase-6.1/informe.md. Pasaron TypeScript, lint, 32 pruebas smoke y 62 pruebas UI. Permanecen abiertas escucha del tono, revisión auditiva y foco de TalkBack, usabilidad con participantes y rumbo visible en campo. El plan de 6.2 conserva mediciones de una hora. La ocupación actual continúa pospuesta.
