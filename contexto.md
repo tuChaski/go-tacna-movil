@@ -69,11 +69,38 @@ La entrega 5.4 se cierra parcialmente. Su informe conserva la falta de ocupació
 | 6.1 · Aceptación funcional y usabilidad | Retomar los pendientes Android de 4.3, 5.2, 5.3 y 5.4, avisos, permisos, caché, sesión y TalkBack. Relacionar T074, T103 y las tareas originales de cada función. | Matriz por escenario, dispositivo y resultado. Si el backend entrega ocupación o recuperación, integrar y verificar esas funciones antes de darlas por completas. |
 | 6.2 · Pruebas de campo | T073, T104 y T105. Medir cobertura, recuperación, latencia, datos y batería durante una hora en una ruta de Tacna. | Mediciones reproducibles con condiciones de red, dispositivos, tiempos y resultados. |
 | 6.3 · Correcciones e informe de calidad | T106. Corregir fallos encontrados, repetir los casos afectados y consolidar evidencia. | Informe con resultados, fallos resueltos, limitaciones y dependencias abiertas. |
+| 6.3.1 · Pulido visual y experiencia de uso | Revisar integralmente las pantallas y flujos implementados, tomando Figma y los hallazgos de 6.2 como referencia. Vincular las tareas existentes de diseño, navegación y usabilidad al preparar la entrega. | Interfaz consistente y recorridos comprobados en Android, con evidencia visual, accesibilidad y regresiones funcionales verificadas antes de distribuir. |
 | 6.4 · Distribución | T107. Preparar la configuración de entrega y el paquete firmado cuando se autorice la distribución. | Artefacto de distribución y validación de instalación. Las pruebas de desarrollo siguen mediante npx expo start. |
 
 Antes de crear spec/fase-6.1, volver a leer este documento y verificar en GitHub los criterios y el estado vigente de las tareas. Las subdivisiones 6.1–6.4 son la propuesta de ejecución móvil.
 
 Cada informe de fase incluirá un apartado «Qué falta del backend para completar esta fase». Registrará la versión revisada, las operaciones o datos faltantes, el impacto en el móvil y las pruebas necesarias para aceptar la entrega. Cuando el soporte esté disponible, indicará la evidencia que lo acredita.
+
+## Pulido visual y experiencia de uso · Fase 6.3.1
+
+**Objetivo acordado.** Consolidar una presentación ordenada y coherente de toda la app móvil sobre los flujos funcionales disponibles. Esta entrega se ejecutará después de las pruebas de campo de 6.2, dentro del cierre de calidad de 6.3 y antes de la distribución de 6.4.
+
+### Alcance
+
+- Revisar bienvenida, acceso, cuenta, favoritos, mapa del pasajero, ficha del micro y consola del conductor, incluidos sus estados de carga, vacío, error, permiso denegado y desconexión.
+- Ajustar jerarquía de títulos, tipografía, espaciado, colores, iconos y superficies desde los componentes y tokens compartidos.
+- Ordenar el selector de líneas, los controles del mapa, las fichas, los formularios y las acciones según su prioridad. Comprobar que la navegación conserva el recorrido línea → micro → ubicación.
+- Revisar tamaños táctiles, contraste, etiquetas y foco de accesibilidad, texto ampliado, teclado y áreas seguras en pantallas de distintos tamaños.
+
+### Forma de trabajo
+
+Al preparar esta entrega, leer nuevamente contexto.md, consultar las páginas pertinentes de Figma y contrastar las tareas existentes del tablero. Elaborar en spec/fase-6.3.1 los archivos spec.md, plan.md y task.md con un inventario de pantallas, problemas observados y criterios de aceptación por flujo. Registrar qué referencias de diseño se mantienen y qué ajustes se acuerdan a partir del uso real.
+
+Trabajar en una rama propia desde develop actualizado. Proponer los cambios por flujo y reutilizar los componentes comunes para propagar la coherencia visual. Conservar los contratos y verificar los comportamientos funcionales afectados. Si un ajuste exige una nueva función o dato del servidor, documentar esa dependencia y su alcance.
+
+Los problemas visuales que impidan usar la app, como texto cortado, controles inaccesibles o navegación confusa, se corrigen durante la fase donde se detecten. Registrar el defecto y repetir el caso afectado. La revisión global de consistencia se concentra en 6.3.1.
+
+### Criterios de cierre
+
+- Recorrer en Android las pantallas inventariadas y sus estados, con capturas y resultados vinculados a cada cambio.
+- Verificar pantallas pequeñas, texto ampliado, teclado y accesibilidad de las acciones principales.
+- Confirmar la navegación de pasajero y conductor y repetir las pruebas funcionales afectadas, typecheck y lint.
+- Consolidar un informe con lo realizado, cómo se implementó, evidencia visual y pendientes explícitos. La revisión visual precede a la preparación de distribución.
 
 ## Seguimiento por fase
 
