@@ -42,11 +42,13 @@ type FavoriteAction = (
 /** Consulta el catálogo al entrar y permite forzar revalidación. Solo la selección
  * activa monta una sala. La galería de ejemplos sigue aislada de esta pantalla. */
 export function PassengerLiveScreen({
+  trackingAccess,
   favoriteAction,
   onBack,
   account,
   active,
 }: {
+  trackingAccess?: React.ReactNode;
   favoriteAction?: FavoriteAction;
   onBack?: () => void;
   account?: React.ReactNode;
@@ -98,11 +100,14 @@ export function PassengerLiveScreen({
         />
       )}
       {active && selected && (
-        <RouteTracking
-          key={selected.id}
-          route={selected}
-          favoriteAction={favoriteAction}
-        />
+        <>
+          {trackingAccess}
+          <RouteTracking
+            key={selected.id}
+            route={selected}
+            favoriteAction={favoriteAction}
+          />
+        </>
       )}
       {active && !selected && (
         <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
@@ -133,7 +138,10 @@ function RouteTracking({
   const [fitRequest, fit] = useState(0);
   const [selectedId, select] = useState<number>();
   const [filteredId, filterBy] = useState<number>();
-  const [target, setTarget] = useState<MapCoordinate>();
+  const [target, setTarget] = useState<{
+    microId: number;
+    point: MapCoordinate;
+  }>();
   const location = usePassengerLocation();
   const point = useMemo(
     () =>
@@ -160,6 +168,7 @@ function RouteTracking({
         // mismo micro requiere que el pasajero vuelva a seleccionarlo.
         if (selectedId !== undefined && !state.units[selectedId])
           select(undefined);
+        if (target && !state.units[target.microId]) setTarget(undefined);
         // Una interrupción vacía temporalmente la lista. Esperamos datos
         // confirmados antes de concluir que la unidad abandonó la línea.
         if (
@@ -169,7 +178,7 @@ function RouteTracking({
         )
           filterBy(undefined);
       }),
-    [session, selectedId, filteredId],
+    [session, selectedId, filteredId, target],
   );
   return (
     <>
@@ -179,7 +188,7 @@ function RouteTracking({
           routeId={route.id}
           line={line}
           units={units}
-          target={target ?? point}
+          target={target && fleet.units[target.microId] ? target.point : point}
           location={point}
           onSelect={select}
         />
@@ -277,7 +286,10 @@ function RouteTracking({
           }
           onClose={() => select(undefined)}
           onLocate={() => {
-            setTarget({ latitude: unit.lat, longitude: unit.lng });
+            setTarget({
+              microId: unit.microId,
+              point: { latitude: unit.lat, longitude: unit.lng },
+            });
             select(undefined);
           }}
         />

@@ -39,7 +39,7 @@ const initial: FavoritesState = { phase: "idle", items: [], message: "" };
 export const useFavorites = create<FavoritesState>(() => initial);
 let generation = 0;
 useSession.subscribe((next, prev) => {
-  if (next.role !== prev.role || next.name !== prev.name) {
+  if (next.role !== prev.role || next.generation !== prev.generation) {
     generation++;
     useFavorites.setState(initial);
   }

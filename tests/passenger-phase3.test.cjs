@@ -365,6 +365,8 @@ test("seguimiento por sala, orden de eventos, reconexión y liberación", () => 
     events.emit("route:joined", { rutaId: 2, micros: [] });
     assert.equal(read().phase, "ready");
     events.emit("micro:position", unit);
+    assert.deepEqual(read().units, {});
+    events.emit("route:joined", { rutaId: 2, micros: [unit] });
     events.emit("micro:position", { ...unit, rutaId: 3, lastSeen: 2000 });
     events.emit("micro:position", { ...unit, lastSeen: 999 });
     assert.equal(read().units[7].lastSeen, 1000);
@@ -372,7 +374,7 @@ test("seguimiento por sala, orden de eventos, reconexión y liberación", () => 
     assert.equal(read().units[7].status, "moviendo");
     events.emit("micro:offline", { microId: 7, lastSeen: 1000 });
     assert.equal(read().units[7].status, "desconectado");
-    events.emit("micro:position", { ...unit, microId: 8 });
+    events.emit("route:joined", { rutaId: 2, micros: [unit, { ...unit, microId: 8 }] });
     events.emit("micro:stopped", { microId: 7 });
     events.emit("micro:stopped", { microId: 7 });
     events.emit("micro:offline", { microId: 7, lastSeen: 1000 });
