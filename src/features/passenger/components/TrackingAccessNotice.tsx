@@ -8,7 +8,14 @@ type Access =
 
 /** Lee la decisión de Core para explicar el cupo. La flota visible siempre
  * procede de la instantánea de Socket.IO, incluso durante una revalidación. */
-export function TrackingAccessNotice({ guest }: { guest: boolean }) {
+export function TrackingAccessNotice({
+  guest,
+  children,
+}: {
+  guest: boolean;
+  children?: (premium: boolean) => React.ReactNode;
+}) {
+  const [premium, setPremium] = useState(false);
   const [message, setMessage] = useState("Consultando tu plan…");
   useEffect(() => {
     if (guest) return;
@@ -25,6 +32,7 @@ export function TrackingAccessNotice({ guest }: { guest: boolean }) {
             (v.data.plan === "gratuito" && v.data.max_micros === 2)),
       );
       if (!active) return;
+      setPremium(result.ok && result.data.data.data.plan === "premium");
       setMessage(
         !result.ok
           ? "No se pudo confirmar tu plan."
@@ -41,10 +49,13 @@ export function TrackingAccessNotice({ guest }: { guest: boolean }) {
     };
   }, [guest]);
   return (
-    <AppText>
-      {guest
-        ? "Como invitado puedes seguir hasta dos micros por línea."
-        : message}
-    </AppText>
+    <>
+      <AppText>
+        {guest
+          ? "Como invitado puedes seguir hasta dos micros por línea."
+          : message}
+      </AppText>
+      {children?.(!guest && premium)}
+    </>
   );
 }

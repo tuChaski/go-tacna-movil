@@ -29,7 +29,9 @@ export default function PassengerRoute() {
   return (
     <PassengerLiveScreen
       key={`${role ?? "guest"}/${generation}`}
-      trackingAccess={<TrackingAccessNotice guest={!role} />}
+      trackingAccess={(renderRoute) => (
+        <TrackingAccessNotice guest={!role}>{renderRoute}</TrackingAccessNotice>
+      )}
       favoriteAction={(kind, id) =>
         role === "pasajero" ? (
           <FavoriteControl kind={kind} id={id} />
