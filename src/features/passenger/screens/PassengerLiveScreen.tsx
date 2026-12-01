@@ -34,6 +34,9 @@ import {
   formatEtaMinutes,
 } from "../../../utils/eta";
 
+import { ProximityAlert } from "../components/ProximityAlert";
+import { OccupancyInfo } from "../components/OccupancyInfo";
+
 type FavoriteAction = (
   kind: "ruta_id" | "micro_id",
   id: number,
@@ -48,7 +51,9 @@ export function PassengerLiveScreen({
   account,
   active,
 }: {
-  trackingAccess?: React.ReactNode;
+  trackingAccess?: (
+    renderRoute: (premium: boolean) => React.ReactNode,
+  ) => React.ReactNode;
   favoriteAction?: FavoriteAction;
   onBack?: () => void;
   account?: React.ReactNode;
@@ -76,6 +81,18 @@ export function PassengerLiveScreen({
     };
   }, [attempt]);
   const selected = catalog?.routes.find((route) => route.id === routeId);
+  function renderRoute(premium: boolean) {
+    return (
+      selected && (
+        <RouteTracking
+          key={selected.id}
+          premium={premium}
+          route={selected}
+          favoriteAction={favoriteAction}
+        />
+      )
+    );
+  }
   return (
     <ScreenLayout onBack={onBack} compact>
       {account}
@@ -99,16 +116,9 @@ export function PassengerLiveScreen({
           onSelect={setRouteId}
         />
       )}
-      {active && selected && (
-        <>
-          {trackingAccess}
-          <RouteTracking
-            key={selected.id}
-            route={selected}
-            favoriteAction={favoriteAction}
-          />
-        </>
-      )}
+      {active &&
+        selected &&
+        (trackingAccess ? trackingAccess(renderRoute) : renderRoute(false))}
       {active && !selected && (
         <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
       )}
@@ -124,9 +134,11 @@ export function PassengerLiveScreen({
 /** La lista accesible y los marcadores abren la misma ficha. El regreso desde
  * segundo plano o el cambio de línea monta una sesión con instantánea nueva. */
 function RouteTracking({
+  premium,
   route,
   favoriteAction,
 }: {
+  premium: boolean;
   route: Route;
   favoriteAction?: FavoriteAction;
 }) {
@@ -225,6 +237,15 @@ function RouteTracking({
         }}
       >
         <AppText variant="heading">{route.nombre_ruta}</AppText>
+        {premium && (
+          <ProximityAlert
+            key={JSON.stringify(location.reference)}
+            units={fleet.units}
+            reference={location.reference}
+            onLocate={location.locate}
+            busy={location.busy}
+          />
+        )}
         {favoriteAction?.("ruta_id", route.id)}
         {filteredId !== undefined && (
           <>
@@ -274,6 +295,7 @@ function RouteTracking({
         <UnitDetail
           key={unit.microId}
           favorite={favoriteAction?.("micro_id", unit.microId)}
+          premium={premium}
           unit={unit}
           reference={location.reference}
           onFilter={
@@ -301,6 +323,7 @@ function RouteTracking({
 /** Renueva el ETA remoto cada 15 s solo con referencia y señal reciente. Al perder
  * elegibilidad, cerrar la ficha o cambiar de micro cancela las confirmaciones pendientes. */
 function UnitDetail({
+  premium,
   favorite,
   unit,
   reference,
@@ -308,6 +331,7 @@ function UnitDetail({
   onLocate,
   onFilter,
 }: {
+  premium: boolean;
   favorite?: React.ReactNode;
   unit: PassengerUnit;
   reference?: Coordinates;
@@ -350,6 +374,7 @@ function UnitDetail({
       ) : (
         <AppText>Llegada aproximada · No disponible</AppText>
       )}
+      {premium && <OccupancyInfo id={id} />}
       {favorite}
       <ActionButton title="Ver ubicación del micro" onPress={onLocate} />
       {onFilter && (

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+jest.mock("expo-audio", () => ({ useAudioPlayer: jest.fn() }));
 import { PassengerLiveScreen } from "../src/features/passenger/screens/PassengerLiveScreen";
 import { passengerCatalogService } from "../src/features/passenger/services/catalogService";
 import { socketClient } from "../src/services/websocket/socketClient";

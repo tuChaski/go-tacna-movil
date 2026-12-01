@@ -49,7 +49,7 @@ La revisión de GitHub del 29/11/2026 encontró abiertas T062, T101, T063, T034 
 | **5.1 · Cuenta y recuperación** | Reutilizar login, perfil y sesión de 4.1. Precisar la vista de cuenta a partir de los campos de auth/me. La búsqueda de «recuperar contraseña» en las issues del frontend no devolvió resultados. La recuperación necesita una tarea específica y un contrato de backend. [Preparación](spec/fase-5.1/spec.md) | Vista de cuenta implementada y comprobada por pruebas automatizadas. Pendiente de prueba nativa por fallo del emulador y de recuperación completa cuando existan solicitud, token, envío de correo y confirmación contractual. [Informe 5.1](spec/fase-5.1/informe.md) |
 | **5.2 · Favoritos** | Guardado y eliminación desde mapa y ficha, lista personal en Mi cuenta. Ciclo por gateway, paginación y aislamiento verificados con dos pasajeros. | Pendientes la prueba visual en Android, la publicación en OpenAPI y el acuerdo sobre Premium y la issue móvil. [Informe de 5.2](spec/fase-5.2/informe.md) |
 | **5.3 · Seguimiento múltiple** | Integrado el permiso de T034 y el seguimiento por línea. Pixel_10a comprobó el modo invitado y gratuito contra el gateway y el cambio de tres micros a dos en una prueba controlada. | Pendiente comparar dos cuentas de desarrollo sobre una línea con al menos tres micros transmitiendo. [Informe de 5.3](spec/fase-5.3/informe.md) |
-| **5.4 · Alertas de cercanía y aforo** | Continuación de T068. Requiere contrato de alertas, fuente de aforo y reglas de plan. Revisar capacidades de Expo Go al especificarla. | Mostrar datos y alertas verificables y documentar las validaciones dependientes del cliente Android. |
+| **5.4 · Alertas de cercanía y aforo** | Alertas locales en primer plano y capacidad nominal implementadas. Cierre parcial acordado. | Pruebas Android trasladadas a 6.1. Ocupación actual pendiente de T034 y su integración móvil. [Informe 5.4](spec/fase-5.4/informe.md) |
 
 [T068 · Funciones Premium móviles](https://github.com/tuChaski/go-tacna-frontend/issues/90) depende de [T034 · Endpoints Premium](https://github.com/tuChaski/go-tacna-frontend/issues/67) y T063. Su etiqueta «Fase 4» pertenece al cronograma general del tablero. La numeración móvil de este documento organiza sus entregas en Fase 5.
 
@@ -59,6 +59,21 @@ La revisión de GitHub del 29/11/2026 encontró abiertas T062, T101, T063, T034 
 - **4.2** integró asignación, inicio, posiciones y fin del conductor en primer plano. [Informe](spec/fase-4.2/informe.md)
 - **4.3** comprobó movimiento en el teléfono y cero unidades después del fin. Quedan ficha y ETA detallados, transición con ficha abierta, recuperación de red, TalkBack y verificaciones de ubicación y caché. [Pendientes](spec/fase-4.3/task.md)
 - **4.4** implementó filtro por micro en mapa, lista y contador. Se probaron dos unidades controladas y el flujo nativo con una unidad del servidor. [Informe](spec/fase-4.4/informe.md)
+
+## Propuesta de orden para la Fase 6
+
+La entrega 5.4 se cierra parcialmente. Su informe conserva la falta de ocupación actual del backend y las pruebas que se retomarán. Este orden organiza el trabajo móvil y mantiene los identificadores del tablero.
+
+| Entrega | Trabajo y tareas vinculadas | Evidencia de salida |
+| --- | --- | --- |
+| 6.1 · Aceptación funcional y usabilidad | Retomar los pendientes Android de 4.3, 5.2, 5.3 y 5.4, avisos, permisos, caché, sesión y TalkBack. Relacionar T074, T103 y las tareas originales de cada función. | Matriz por escenario, dispositivo y resultado. Si el backend entrega ocupación o recuperación, integrar y verificar esas funciones antes de darlas por completas. |
+| 6.2 · Pruebas de campo | T073, T104 y T105. Medir cobertura, recuperación, latencia, datos y batería durante una hora en una ruta de Tacna. | Mediciones reproducibles con condiciones de red, dispositivos, tiempos y resultados. |
+| 6.3 · Correcciones e informe de calidad | T106. Corregir fallos encontrados, repetir los casos afectados y consolidar evidencia. | Informe con resultados, fallos resueltos, limitaciones y dependencias abiertas. |
+| 6.4 · Distribución | T107. Preparar la configuración de entrega y el paquete firmado cuando se autorice la distribución. | Artefacto de distribución y validación de instalación. Las pruebas de desarrollo siguen mediante npx expo start. |
+
+Antes de crear spec/fase-6.1, volver a leer este documento y verificar en GitHub los criterios y el estado vigente de las tareas. Las subdivisiones 6.1–6.4 son la propuesta de ejecución móvil.
+
+Cada informe de fase incluirá un apartado «Qué falta del backend para completar esta fase». Registrará la versión revisada, las operaciones o datos faltantes, el impacto en el móvil y las pruebas necesarias para aceptar la entrega. Cuando el soporte esté disponible, indicará la evidencia que lo acredita.
 
 ## Seguimiento por fase
 
