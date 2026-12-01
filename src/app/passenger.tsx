@@ -7,11 +7,13 @@ import { ActionButton } from "../components/ActionButton";
 import { AccountActions } from "../features/auth/components/AccountActions";
 import { FavoriteControl } from "../features/passenger/components/FavoriteControl";
 import { appRoutes } from "../navigation/routes";
+import { TrackingAccessNotice } from "../features/passenger/components/TrackingAccessNotice";
 
 /** Desmonta la sesión al salir o pasar a segundo plano. Así ninguna consulta de
  * ubicación, confirmación ETA o lista de otra sesión se presenta al volver. */
 export default function PassengerRoute() {
   const role = useSession((state) => state.role);
+  const generation = useSession((state) => state.generation);
   const previousRole = useRef(role);
   useEffect(() => {
     if (previousRole.current === "pasajero" && role === null)
@@ -26,6 +28,8 @@ export default function PassengerRoute() {
   }, []);
   return (
     <PassengerLiveScreen
+      key={`${role ?? "guest"}/${generation}`}
+      trackingAccess={<TrackingAccessNotice guest={!role} />}
       favoriteAction={(kind, id) =>
         role === "pasajero" ? (
           <FavoriteControl kind={kind} id={id} />

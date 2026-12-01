@@ -6,6 +6,16 @@ import type { ActiveUnits } from "../src/types/telemetry";
 import type { ServerEventPayloads } from "../src/types/telemetry";
 import { EventEmitter } from "events";
 import { PassengerMapView } from "../src/features/passenger/components/PassengerMapView";
+import PassengerRoute from "../src/app/passenger";
+import { useSession } from "../src/features/auth/store/session";
+
+jest.mock("expo-router", () => ({
+  router: { replace: jest.fn() },
+  useIsFocused: () => true,
+}));
+jest.mock("../src/features/passenger/components/FavoriteControl", () => ({
+  FavoriteControl: () => null,
+}));
 
 jest.mock("../src/features/passenger/components/PassengerMapView", () => ({
   PassengerMapView: jest.fn(() => null),
@@ -16,6 +26,7 @@ jest.mock("../src/features/passenger/services/catalogService", () => ({
 jest.mock("expo-location", () => ({}));
 jest.mock("../src/services/websocket/socketClient", () => ({
   socketClient: {
+    setPassengerToken: jest.fn(),
     state: "connected",
     connect: jest.fn(() => ({ ok: true })),
     subscribe: jest.fn(),
@@ -114,7 +125,7 @@ test("la línea sigue siendo consultable sin geometría, paraderos ni GPS", asyn
 
 /** Usa el almacén real de flota y controla únicamente la entrada del socket.
  * Observa los datos que recibe el mapa mientras la lista y la ficha se renderizan. */
-async function openFleet() {
+async function openFleet(screenElement = <PassengerLiveScreen active />) {
   const events = new EventEmitter();
   jest
     .mocked(socketClient.subscribe)
@@ -147,7 +158,7 @@ async function openFleet() {
       routes: [route, { ...route, id: 17, nombre_ruta: "Línea Norte" }],
     },
   });
-  await render(<PassengerLiveScreen active />);
+  await render(screenElement);
   await fireEvent.press(await screen.findByLabelText("Seleccionar Línea Sur"));
   const first: ActiveUnits["micros"][number] = {
     microId: 7,
@@ -258,4 +269,30 @@ test("cambiar de línea y regresar restablece todos los micros", async () => {
   await fireEvent.press(screen.getByLabelText("Seleccionar Línea Sur"));
   await snapshot([first, second]);
   expect(map().units.map((u) => u.microId)).toEqual([7, 8]);
+});
+
+test("pasar de tres micros a dos retira la ficha y rechaza posiciones fuera de la instantánea", async () => {
+  const { first, second, snapshot, map, emit } = await openFleet();
+  const third = { ...first, microId: 9 };
+  await snapshot([first, second, third]);
+  await act(() => map().onSelect(9));
+  expect(screen.getByText("Micro 9")).toBeTruthy();
+  await snapshot([first, second]);
+  await emit("micro:position", { ...third, lastSeen: third.lastSeen + 100 });
+  expect(map().units.map((unit) => unit.microId)).toEqual([7, 8]);
+  expect(screen.queryByText("Micro 9")).toBeNull();
+  expect(screen.getByText("Ver unidades · 2")).toBeTruthy();
+});
+
+test("un nuevo acceso del mismo rol limpia la selección y deja de escuchar la sala anterior", async () => {
+  useSession.setState({ role: "pasajero", name: "Alex", generation: 1 });
+  const { first, snapshot, map, filterFirst } = await openFleet(
+    <PassengerRoute />,
+  );
+  await filterFirst();
+  expect(map().units).toHaveLength(1);
+  await act(() => useSession.setState({ generation: 2 }));
+  expect(screen.queryByText("Filtro activo · Micro 7")).toBeNull();
+  await snapshot([first]);
+  expect(map().units).toEqual([]);
 });

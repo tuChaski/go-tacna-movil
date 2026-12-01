@@ -310,6 +310,20 @@ function socketFixture() {
   return { client, socket, events, manager, sent, created, open };
 }
 
+test("el handshake usa el token de la sesión y vuelve a invitado al salir", () => {
+  const { client, created } = socketFixture();
+  client.connect();
+  client.setPassengerToken("pasajero-de-prueba");
+  client.connect();
+  client.setPassengerToken("pasajero-de-prueba");
+  client.connect();
+  client.setPassengerToken(null);
+  client.connect();
+  assert.deepEqual(created.map(({ options }) => options.auth), [
+    {}, { token: "pasajero-de-prueba" }, {},
+  ]);
+});
+
 test("Socket.IO: URL inválida o namespace accidental no crea conexiones", () => {
   for (const url of [
     undefined,

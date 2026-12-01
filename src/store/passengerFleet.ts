@@ -62,6 +62,7 @@ export function createPassengerFleet(routeId: number, client = socketClient) {
         const previous = units[unit.microId];
         if (
           phase !== "ready" ||
+          !previous ||
           unit.rutaId !== routeId ||
           (previous && previous.lastSeen >= unit.lastSeen)
         )

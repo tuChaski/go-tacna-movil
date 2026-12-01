@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { httpClient, type HttpRequest } from "../../../services/api/httpClient";
 import { failure, type Validator } from "../../../types/api";
+import { socketClient } from "../../../services/websocket/socketClient";
 import { env } from "../../../config/env";
 import {
   authenticate,
@@ -20,6 +21,8 @@ const key =
   ).join("");
 type Role = "pasajero" | "conductor";
 interface Session {
+  // Identifica el acceso actual sin exponer el token ni depender del nombre del pasajero.
+  generation: number;
   ready: boolean;
   busy: boolean;
   role: Role | null;
@@ -27,6 +30,7 @@ interface Session {
   notice: string;
 }
 export const useSession = create<Session>(() => ({
+  generation: 0,
   ready: false,
   busy: false,
   role: null,
@@ -35,6 +39,13 @@ export const useSession = create<Session>(() => ({
 }));
 const update = useSession.setState;
 let currentToken: string | null = null;
+
+// Solo el rol pasajero confirmado presenta su credencial al canal de pasajeros.
+useSession.subscribe((next, previous) => {
+  if (next.role !== previous.role || next.generation !== previous.generation) {
+    socketClient.setPassengerToken(next.role === "pasajero" ? currentToken : null);
+  }
+});
 
 /** Consulta el perfil con el token privado vigente. Descarta respuestas de una
  * cuenta que haya salido durante la petición y aplica el cierre ante un rechazo. */
@@ -179,7 +190,12 @@ export async function enter(
       return;
     }
     currentToken = token;
-    update({ role: usuario.rol, name: usuario.nombre, ready: true });
+    update({
+      role: usuario.rol,
+      name: usuario.nombre,
+      ready: true,
+      generation: useSession.getState().generation + 1,
+    });
   } catch {
     update({
       notice: "No se pudo iniciar una sesión segura. Intenta nuevamente.",

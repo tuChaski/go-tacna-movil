@@ -46,6 +46,16 @@ type ServerEvent = keyof ServerEventPayloads;
 /** Instancia productiva única al final; Socket.IO gestiona la reconexión limitada. */
 export class SocketClient {
   private socket?: SocketTransport;
+  private passengerToken: string | null = null;
+
+  /** El servidor vincula el permiso al handshake. Cada cambio de identidad
+   * descarta el transporte anterior antes de que el mapa vuelva a suscribirse. */
+  setPassengerToken(token: string | null) {
+    if (this.passengerToken === token) return;
+    this.passengerToken = token;
+    this.disconnect();
+    this.socket = undefined;
+  }
   private currentState: SocketState = "idle";
   private stateListeners = new Set<(state: SocketState) => void>();
 
@@ -107,6 +117,7 @@ export class SocketClient {
       if (!this.socket) {
         const socket = this.createTransport(url.data, {
           autoConnect: false,
+          auth: this.passengerToken ? { token: this.passengerToken } : {},
           forceNew: true,
           path: "/socket.io",
           transports: ["polling", "websocket"],
@@ -119,6 +130,7 @@ export class SocketClient {
         });
         this.socket = socket;
         socket.on("connect", () => {
+          if (this.socket !== socket) return;
           this.cancelPendingEta();
           this.setState("connected");
           for (const routeId of this.routes.keys()) {
@@ -127,10 +139,12 @@ export class SocketClient {
           }
         });
         socket.on("disconnect", () => {
+          if (this.socket !== socket) return;
           this.cancelPendingEta();
           this.setState(socket.active ? "reconnecting" : "disconnected");
         });
         socket.on("connect_error", (error: unknown) => {
+          if (this.socket !== socket) return;
           this.cancelPendingEta();
           this.setState(socket.active ? "reconnecting" : "disconnected");
           const timedOut =
@@ -144,9 +158,11 @@ export class SocketClient {
           });
         });
         socket.io.on("reconnect_attempt", () => {
+          if (this.socket !== socket) return;
           this.setState("reconnecting");
         });
         socket.io.on("reconnect_failed", () => {
+          if (this.socket !== socket) return;
           this.setState("disconnected");
           this.report({
             code: "NETWORK",
@@ -156,7 +172,9 @@ export class SocketClient {
         for (const event of Object.keys(
           serverEventValidators,
         ) as ServerEvent[]) {
-          socket.on(event, (payload: unknown) => this.deliver(event, payload));
+          socket.on(event, (payload: unknown) => {
+            if (this.socket === socket) this.deliver(event, payload);
+          });
         }
       }
       if (!this.socket.connected && !this.socket.active) {
