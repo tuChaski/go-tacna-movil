@@ -82,4 +82,4 @@ Segundo corte controlado de Wi-Fi de diez segundos. Sin pulsar Reintentar: offli
 
 ## Resultado parcial del Samsung
 
-El registro de batería físico del 01/12/2026 duró 19 min 5,7 s y terminó por indicación del usuario. De 75 % a 73 %, sin carga y con la app visible en las 20 muestras. Consultar mediciones/ensayo-local-2026-12-01.csv. No se obtuvieron contadores válidos de datos de la app. Pendientes recorrido y sesión de una hora.
+El registro de batería físico del 01/12/2026 duró 20 min 6 s y terminó por indicación del usuario. De 75 % a 73 %, sin carga y con la app visible en las 21 muestras. Consultar mediciones/ensayo-local-2026-12-01.csv. No se obtuvieron contadores válidos de datos de la app. Pendientes recorrido y sesión de una hora.

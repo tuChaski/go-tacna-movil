@@ -9,9 +9,12 @@ export function AppNavigator() {
   const { role, ready } = useSession();
   const previousRole = useRef(role);
   useEffect(() => {
+    // La restauración publica el rol antes de terminar. No consumir ese cambio
+    // hasta disponer del navegador: de lo contrario se pierde la redirección.
+    if (!ready) return;
     // Al confirmar acceso o restaurarlo, llevar al usuario a la pantalla de su
     // rol. Las visitas posteriores a cuenta y favoritos conservan su destino.
-    if (ready && role && previousRole.current !== role)
+    if (role && previousRole.current !== role)
       router.replace(role === "conductor" ? "/driver" : "/passenger");
     previousRole.current = role;
   }, [role, ready]);

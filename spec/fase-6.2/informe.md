@@ -95,7 +95,7 @@ Esta repetición acredita recuperación automática para el corte ensayado y com
 
 ## Registro de batería del Samsung y cierre anticipado
 
-El usuario solicitó detener el ensayo antes de completar la hora. El CSV mediciones/ensayo-local-2026-12-01.csv conserva 20 muestras entre 14:57:38 y 15:16:43 (UTC−05:00), con 1145,7 segundos observados, equivalentes a 19 minutos y 5,7 segundos.
+El usuario solicitó detener el ensayo antes de completar la hora. El CSV mediciones/ensayo-local-2026-12-01.csv conserva 21 muestras entre 14:57:38 y 15:17:43 (UTC−05:00), con 1206 segundos observados, equivalentes a 20 minutos y 6 segundos.
 
 | Medición | Resultado |
 | --- | --- |
@@ -103,7 +103,7 @@ El usuario solicitó detener el ensayo antes de completar la hora. El CSV medici
 | Batería final | 73 % |
 | Diferencia observada | 2 puntos porcentuales |
 | Muestras con carga USB, AC o inalámbrica | 0 |
-| Muestras con Go Tacna en primer plano | 20 de 20 |
+| Muestras con Go Tacna en primer plano | 21 de 21 |
 | Conexión | Wi-Fi doméstica con ADB por red |
 | Trabajo del conductor | App en emulador con posiciones controladas |
 | Datos transferidos atribuibles a la app | Sin medición válida. Android denegó lectura de contadores de interfaz. |
