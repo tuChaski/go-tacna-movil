@@ -115,3 +115,13 @@ El usuario pospone la ocupación actual del micro. Esta función se mantiene en 
 ## Resultado técnico de 6.1 · 01/12/2026
 
 La aceptación técnica de sesión, favoritos, ubicación, caché, planes y cercanía se consolidó en spec/fase-6.1/informe.md. Pasaron TypeScript, lint, 32 pruebas smoke y 62 pruebas UI. Permanecen abiertas escucha del tono, revisión auditiva y foco de TalkBack, usabilidad con participantes y rumbo visible en campo. El plan de 6.2 conserva mediciones de una hora. La ocupación actual continúa pospuesta.
+
+## Auditoría y correcciones de 6.3 · 01/12/2026
+
+La rama feature/movil-fase-6-3-calidad-correcciones parte de develop 206c66d. Se corrigió la pérdida de redirección al restaurar un rol antes de ready=true; las regresiones reproducen ambos roles y conservan la navegación al revalidar. Pasaron TypeScript, lint, 32 smoke y 65 UI. El inventario y el [informe 6.3](spec/fase-6.3/informe.md) separan resultados nuevos y heredados.
+
+La auditoría del CSV de 6.2 corrigió una última muestra omitida en sus documentos: 21 muestras, elapsed final 1206 s, batería 75→73 %, todas sin carga y en primer plano. Se comprobó cierre .stop y restauración del tiempo de pantalla en emulador. Permanecen pendientes una hora en campo, consumo de datos, escucha del tono ampliado, evaluación auditiva/foco de TalkBack y usabilidad con participantes. La aceptación integral conserva estado parcial.
+
+Expo Go cargó mediante npx expo start en Pixel_10a. Se observaron login y sesión persistida de pasajero y conductor. La reapertura por ADB tras cierre forzado necesitó repetir el enlace; el informe registra esta limitación para reproducirla y revisar el arranque en la entrega final.
+
+Backend develop remoto confirmado en 6e8ea166; sin nuevos contratos faltantes para estas correcciones. Para campo y distribución siguen pendientes servidor accesible fuera de LAN, HTTPS y correo real de recuperación. El [inventario](spec/fase-6.3/inventario.md) prepara revisión visual 6.3.1 y condiciones de 6.4. No se ejecuta todavía el pulido integral ni la distribución.

@@ -57,7 +57,7 @@ La preparación de estos documentos conserva abiertos los resultados de campo. L
 
 ## Registro físico parcial detenido por el usuario
 
-- [x] Preparar ADB por Wi-Fi y registrar batería del Samsung sin USB: 20 muestras en 19 min 5,7 s, de 75 % a 73 %.
+- [x] Preparar ADB por Wi-Fi y registrar batería del Samsung sin USB: 21 muestras en 20 min 6 s, de 75 % a 73 %.
 - [x] Detener la sesión a petición del usuario, finalizar recorrido, retirar proveedores QA, restaurar apagado a 30 s según su elección y volver ADB a modo USB.
 - [x] Añadir registrador CSV con cierre mediante .stop, respaldo del tiempo de pantalla y prueba de restauración en emulador.
 - [ ] Completar, cuando se programe, la sesión física de una hora y medición de datos con alcance definido. El ensayo parcial no satisface ese criterio original.
