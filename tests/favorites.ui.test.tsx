@@ -1,6 +1,11 @@
 import { render, fireEvent, screen } from "@testing-library/react-native";
 import { useSession, roleRequest } from "../src/features/auth/store/session";
 import { FavoriteControl } from "../src/features/passenger/components/FavoriteControl";
+import FavoritesRoute from "../src/app/favorites";
+jest.mock("expo-router", () => ({
+  router: { replace: jest.fn() },
+  useIsFocused: () => true,
+}));
 import {
   changeFavorite,
   loadFavorites,
@@ -93,4 +98,21 @@ test("403 muestra el acceso restringido y bloquea escrituras", async () => {
   await changeFavorite("micro_id", 16);
   expect(useFavorites.getState().phase).toBe("denied");
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+/** Recorre las acciones visibles de la pantalla con respuestas controladas del servicio. */
+test("Mis favoritos permite reintentar y quitar una ruta sin ocultar el micro guardado", async () => {
+  request.mockResolvedValueOnce({
+    ok: false,
+    error: { code: "TIMEOUT", message: "Tiempo agotado" },
+  });
+  await render(<FavoritesRoute />);
+  expect(await screen.findByText("Tiempo agotado")).toBeTruthy();
+  request.mockResolvedValueOnce(page([route, micro]));
+  await fireEvent.press(screen.getByRole("button", { name: "Intentar de nuevo" }));
+  expect(await screen.findByText("Ruta 16")).toBeTruthy();
+  request.mockResolvedValueOnce(ok({ success: true }));
+  await fireEvent.press(screen.getByRole("button", { name: "Quitar ruta de favoritos" }));
+  expect(screen.queryByText("Ruta 16")).toBeNull();
+  expect(screen.getByText("Micro 16")).toBeTruthy();
 });

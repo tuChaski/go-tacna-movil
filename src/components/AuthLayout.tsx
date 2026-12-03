@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { AppHeader } from "./AppHeader";
 import { AppText } from "./AppText";
-import { colors } from "../theme";
+import { colors, spacing } from "../theme";
 /** El formulario se desplaza dentro del área disponible al aparecer el teclado. */
 export function AuthLayout({
   title,
@@ -23,20 +23,25 @@ export function AuthLayout({
         style={{ flex: 1 }}
       >
         <ScrollView
+          // En Android permite alcanzar el envío mientras se edita el último campo.
+          keyboardDismissMode={Platform.OS === "android" ? "none" : "on-drag"}
+          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             width: "100%",
             maxWidth: 480,
             alignSelf: "center",
-            padding: 20,
-            gap: 12,
+            padding: spacing.lg,
+            paddingTop: spacing.xl,
+            paddingBottom: spacing.xxl,
+            gap: spacing.md,
           }}
         >
           <AppText variant="title" accessibilityRole="header">
             {title}
           </AppText>
           <AppText
-            variant="small"
+            variant="body"
             style={{ color: colors.muted, marginBottom: 8 }}
           >
             {description}

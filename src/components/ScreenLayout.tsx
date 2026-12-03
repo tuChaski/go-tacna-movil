@@ -18,6 +18,7 @@ export function ScreenLayout({
   subtitle,
   onBack,
   persistentContent,
+  headerAction,
   compact = false,
   embedded = false,
   children,
@@ -27,6 +28,8 @@ export function ScreenLayout({
   subtitle?: string;
   onBack?: () => void;
   persistentContent?: ReactNode;
+  /** Acceso secundario compacto; no desplaza el contenido operativo de la pantalla. */
+  headerAction?: ReactNode;
   compact?: boolean;
 }>) {
   return (
@@ -38,11 +41,14 @@ export function ScreenLayout({
         onBack={onBack}
         title={title}
         location={title ? undefined : "Tacna"}
+        action={headerAction}
       />
       {persistentContent && (
         <View style={styles.fixed}>{persistentContent}</View>
       )}
       <ScrollView
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, compact && { gap: spacing.md }]}
       >

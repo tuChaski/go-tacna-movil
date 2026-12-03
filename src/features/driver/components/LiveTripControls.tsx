@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
+import Navigation from "lucide-react-native/icons/navigation";
+import Play from "lucide-react-native/icons/play";
+import Square from "lucide-react-native/icons/square";
 import { ActionButton } from "../../../components/ActionButton";
+import { StatusBadge } from "../../../components/StatusBadge";
 import { AppText } from "../../../components/AppText";
 import { AccountActions } from "../../auth/components/AccountActions";
 import {
@@ -8,6 +12,8 @@ import {
   watchDriverLocation,
 } from "../../../services/location/driverLocation";
 import { changeTrip, sendPosition } from "../services/trip";
+import { SectionCard } from "../../../components/SectionCard";
+import { colors } from "../../../theme";
 
 /** Mantiene un único envío en vuelo. Al detener o perder primer plano descarta
  * las muestras nuevas; al finalizar espera el envío pendiente antes del POST de cierre. */
@@ -25,6 +31,11 @@ export function LiveTripControls({
   );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  // Se informa el resultado del último envío, sin inferir conectividad general del teléfono.
+  const [delivery, setDelivery] = useState<"waiting" | "confirmed" | "failed">(
+    "waiting",
+  );
+  const capturing = running && transmit && foreground;
   const locked = useRef(false),
     enabled = useRef(false),
     alive = useRef(true);
@@ -57,8 +68,10 @@ export function LiveTripControls({
       if (cancelled || !enabled.current || pending.current) return;
       pending.current = sendPosition(position)
         .then((result) => {
-          if (!cancelled && enabled.current)
+          if (!cancelled && enabled.current) {
+            setDelivery(result.ok ? "confirmed" : "failed");
             setNotice(result.ok ? "Posición enviada." : result.error.message);
+          }
         })
         .finally(() => {
           pending.current = null;
@@ -94,6 +107,7 @@ export function LiveTripControls({
         }
         if (alive.current) {
           setRunning(true);
+          setDelivery("waiting");
           setTransmit(true);
         }
       } else {
@@ -122,34 +136,71 @@ export function LiveTripControls({
   }
   return (
     <>
-      <AppText>{running ? "Recorrido en curso" : "Unidad disponible"}</AppText>
-      {notice && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
-      {!transmit && (
-        <ActionButton
-          title={running ? "Reanudar GPS" : "Iniciar recorrido"}
-          disabled={busy}
-          onPress={() => void operate(true)}
+      <SectionCard
+        title={running ? "Recorrido en curso" : "Unidad disponible"}
+        icon={Navigation}
+        accent={running ? colors.successInk : colors.navy}
+      >
+        <AppText variant="small" style={{ color: colors.muted }}>
+          Usa los controles con el vehículo detenido.
+        </AppText>
+        <StatusBadge
+          label={capturing ? "GPS en escucha" : "Captura GPS detenida"}
+          tone={capturing ? "info" : "neutral"}
         />
-      )}
-      {running && (
-        <ActionButton
-          title="Finalizar recorrido"
-          disabled={busy}
-          onPress={() =>
-            Alert.alert(
-              "¿Finalizar el recorrido?",
-              "Se detendrá el envío de ubicación.",
-              [
-                { text: "Continuar", style: "cancel" },
-                { text: "Finalizar", onPress: () => void operate(false) },
-              ],
-            )
-          }
-        />
-      )}
+        {capturing && (
+          <StatusBadge
+            label={
+              delivery === "confirmed"
+                ? "Último envío confirmado por el servidor"
+                : delivery === "failed"
+                  ? "Último envío sin confirmar"
+                  : "Esperando el primer envío"
+            }
+            tone={
+              delivery === "confirmed"
+                ? "success"
+                : delivery === "failed"
+                  ? "warning"
+                  : "neutral"
+            }
+          />
+        )}
+        {notice && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
+        {!transmit && (
+          <ActionButton
+            title={running ? "Reanudar GPS" : "Iniciar recorrido"}
+            icon={running ? Navigation : Play}
+            disabled={busy}
+            onPress={() => void operate(true)}
+          />
+        )}
+        {running && (
+          <ActionButton
+            title="Finalizar recorrido"
+            icon={Square}
+            variant="danger"
+            disabled={busy}
+            onPress={() =>
+              Alert.alert(
+                "¿Finalizar el recorrido?",
+                "Se detendrá el envío de ubicación.",
+                [
+                  { text: "Continuar", style: "cancel" },
+                  { text: "Finalizar", onPress: () => void operate(false) },
+                ],
+              )
+            }
+          />
+        )}
+      </SectionCard>
       {!running && !busy && (
         <>
-          <ActionButton title="Actualizar asignación" onPress={onRefresh} />
+          <ActionButton
+            title="Actualizar asignación"
+            variant="outline"
+            onPress={onRefresh}
+          />
           <AccountActions />
         </>
       )}

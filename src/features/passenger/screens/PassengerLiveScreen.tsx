@@ -1,8 +1,12 @@
 import LocateFixed from "lucide-react-native/icons/locate-fixed";
+import MapPin from "lucide-react-native/icons/map-pin";
+import RouteIcon from "lucide-react-native/icons/route";
+import { SectionCard } from "../../../components/SectionCard";
+import BusFront from "lucide-react-native/icons/bus-front";
 import Scan from "lucide-react-native/icons/scan";
 import { IconButton } from "../../../components/IconButton";
 import { View } from "react-native";
-import { colors, routeColor } from "../../../theme";
+import { colors, routeColor, radius, spacing } from "../../../theme";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { ScreenLayout } from "../../../components/ScreenLayout";
@@ -61,6 +65,9 @@ export function PassengerLiveScreen({
 }) {
   const [catalog, setCatalog] = useState<RouteCatalog>();
   const [message, setMessage] = useState("Cargando líneas…");
+  const [catalogStatus, setCatalogStatus] = useState<
+    "loading" | "empty" | "error" | "ready"
+  >("loading");
   const [attempt, setAttempt] = useState(0);
   const [routeId, setRouteId] = useState<number>();
   // La consulta explícita sobrevive al diálogo del sistema. La flota y el ETA
@@ -74,10 +81,14 @@ export function PassengerLiveScreen({
         if (!active) return;
         if (result.ok) {
           setCatalog(result.data);
+          setCatalogStatus(result.data.routes.length ? "ready" : "empty");
           setMessage(
             result.data.routes.length ? "" : "No hay líneas disponibles.",
           );
-        } else setMessage(result.error.message);
+        } else {
+          setCatalogStatus("error");
+          setMessage(result.error.message);
+        }
       });
     return () => {
       active = false;
@@ -98,16 +109,31 @@ export function PassengerLiveScreen({
     );
   }
   return (
-    <ScreenLayout onBack={onBack} compact>
-      {account}
-      {!!message && <AppText>{message}</AppText>}
+    <ScreenLayout onBack={onBack} headerAction={account} compact>
+      <View style={{ gap: spacing.xs }}>
+        <AppText variant="title" accessibilityRole="header">
+          ¿A dónde vamos?
+        </AppText>
+        <AppText variant="small" style={{ color: colors.muted }}>
+          Elige una línea y encuentra tu micro.
+        </AppText>
+      </View>
+      {catalogStatus !== "ready" && (
+        <ScreenStateView
+          status={catalogStatus}
+          message={message}
+          onAction={() => setAttempt((value) => value + 1)}
+        />
+      )}
       {catalog?.source === "cache" && (
-        <AppText>
+        <AppText variant="small" style={{ color: colors.muted }}>
           Catálogo guardado · {new Date(catalog.fetchedAt).toLocaleString()}
           {catalog.stale ? " · pendiente de actualizar" : ""}
         </AppText>
       )}
-      {catalog?.warning && <AppText>{catalog.warning.message}</AppText>}
+      {catalog?.warning && (
+        <AppText variant="small">{catalog.warning.message}</AppText>
+      )}
       {catalog && (
         <RouteSelector
           compact
@@ -127,10 +153,12 @@ export function PassengerLiveScreen({
         selected &&
         (trackingAccess ? trackingAccess(renderRoute) : renderRoute(false))}
       {active && !selected && (
-        <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
+        <View style={{ borderRadius: radius.lg, overflow: "hidden" }}>
+          <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
+        </View>
       )}
       <ActionButton
-        variant="outline"
+        variant="text"
         title="Actualizar líneas"
         onPress={() => setAttempt((value) => value + 1)}
       />
@@ -202,7 +230,7 @@ function RouteTracking({
   );
   return (
     <>
-      <View>
+      <View style={{ borderRadius: radius.lg, overflow: "hidden" }}>
         <PassengerMapView
           fitRequest={fitRequest}
           routeId={route.id}
@@ -234,27 +262,11 @@ function RouteTracking({
           />
         </View>
       </View>
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: 16,
-          padding: 14,
-          gap: 8,
-          borderLeftWidth: 4,
-          borderColor: routeColor(route.id),
-        }}
+      <SectionCard
+        title={route.nombre_ruta}
+        icon={RouteIcon}
+        accent={routeColor(route.id)}
       >
-        <AppText variant="heading">{route.nombre_ruta}</AppText>
-        {premium && (
-          <ProximityAlert
-            key={JSON.stringify(location.reference)}
-            units={fleet.units}
-            reference={location.reference}
-            onLocate={location.locate}
-            busy={location.busy}
-          />
-        )}
-        {favoriteAction?.("ruta_id", route.id)}
         {filteredId !== undefined && (
           <>
             <AppText>Filtro activo · Micro {filteredId}</AppText>
@@ -269,6 +281,7 @@ function RouteTracking({
           <ActionButton
             variant="secondary"
             title={`${expanded ? "Ocultar unidades" : "Ver unidades"} · ${units.length}`}
+            icon={BusFront}
             onPress={() => setExpanded(!expanded)}
           />
         )}
@@ -276,7 +289,9 @@ function RouteTracking({
           <AppText>Esta línea aún no tiene un trazado publicado.</AppText>
         )}
         {fleet.phase === "waiting" && (
-          <AppText>Esperando la lista de micros…</AppText>
+          <AppText variant="small" accessibilityLiveRegion="polite">
+            Conectando con los micros de esta línea…
+          </AppText>
         )}
         {(fleet.phase === "offline" || fleet.phase === "error") && (
           <ScreenStateView
@@ -297,7 +312,19 @@ function RouteTracking({
               onPress={() => select(item.microId)}
             />
           ))}
-      </View>
+        {favoriteAction?.("ruta_id", route.id)}
+      </SectionCard>
+      {/* La flota precede a las opciones complementarias: encontrar una unidad
+            sigue siendo la tarea principal también para una cuenta Premium. */}
+      {premium && (
+        <ProximityAlert
+          key={JSON.stringify(location.reference)}
+          units={fleet.units}
+          reference={location.reference}
+          onLocate={location.locate}
+          busy={location.busy}
+        />
+      )}
       {!!location.notice && <AppText>{location.notice}</AppText>}
       {unit && (
         <UnitDetail
@@ -366,8 +393,12 @@ function UnitDetail({
             ? "Señal antigua"
             : "Hora sin verificar"}
       </AppText>
-      <AppText>
+      <AppText variant="small" style={{ color: colors.muted }}>
         Último reporte · {new Date(unit.lastSeen).toLocaleTimeString()}
+      </AppText>
+      {/* La referencia explica desde dónde se miden la distancia y la llegada. */}
+      <AppText variant="label">
+        {reference ? "Desde tu ubicación consultada" : "Sin punto de referencia"}
       </AppText>
       <AppText>
         Distancia directa ·{" "}
@@ -382,9 +413,11 @@ function UnitDetail({
       ) : (
         <AppText>Llegada aproximada · No disponible</AppText>
       )}
-      {premium && <OccupancyInfo id={id} />}
-      {favorite}
-      <ActionButton title="Ver ubicación del micro" onPress={onLocate} />
+      <ActionButton
+        title="Ver ubicación del micro"
+        icon={MapPin}
+        onPress={onLocate}
+      />
       {onFilter && (
         <ActionButton
           title="Solo este micro"
@@ -393,6 +426,8 @@ function UnitDetail({
           onPress={onFilter}
         />
       )}
+      {favorite}
+      {premium && <OccupancyInfo id={id} />}
     </BottomSheetCard>
   );
 }

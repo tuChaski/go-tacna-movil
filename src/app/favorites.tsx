@@ -1,9 +1,12 @@
 import { router, useIsFocused } from "expo-router";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { SectionCard } from "../components/SectionCard";
+import { ScreenStateView } from "../components/ScreenStateView";
+import Route from "lucide-react-native/icons/route";
+import BusFront from "lucide-react-native/icons/bus-front";
+import Bookmark from "lucide-react-native/icons/bookmark";
+import { routeColor } from "../theme";
 import { ScreenLayout } from "../components/ScreenLayout";
-import { AppText } from "../components/AppText";
-import { ActionButton } from "../components/ActionButton";
 import { FavoriteControl } from "../features/passenger/components/FavoriteControl";
 import {
   loadFavorites,
@@ -18,32 +21,47 @@ export default function FavoritesRoute() {
     if (focused) void loadFavorites();
   }, [focused]);
   return (
-    <ScreenLayout onBack={() => router.replace("/account")}>
-      <AppText variant="title">Mis favoritos</AppText>
+    <ScreenLayout
+      title="Mis favoritos"
+      onBack={() => router.replace("/account")}
+    >
       {phase === "loading" || phase === "idle" ? (
-        <AppText>Cargando favoritos…</AppText>
+        <ScreenStateView
+          status="loading"
+          message="Consultando tus favoritos…"
+        />
       ) : phase === "error" || phase === "denied" ? (
-        <>
-          <AppText>{message}</AppText>
-          <ActionButton title="Volver a consultar" onPress={loadFavorites} />
-        </>
+        <ScreenStateView
+          status="error"
+          title={phase === "denied" ? "Acceso restringido" : "No se pudieron cargar tus favoritos"}
+          message={message}
+          onAction={loadFavorites}
+        />
       ) : items.length === 0 ? (
-        <AppText>
-          Aún no tienes favoritos. Guarda una ruta o un micro desde el mapa.
-        </AppText>
+        <ScreenStateView
+          status="empty"
+          title="Aún no tienes favoritos"
+          icon={Bookmark}
+          message="Guarda una ruta o un micro desde el mapa."
+        />
       ) : (
         items.map((item) => (
-          <View key={item.id} style={{ gap: 8 }}>
-            <AppText variant="heading">
-              {item.ruta_id
+          <SectionCard
+            key={item.id}
+            icon={item.ruta_id ? Route : BusFront}
+            accent={item.ruta_id ? routeColor(item.ruta_id) : undefined}
+            title={
+              item.ruta_id
                 ? (item.ruta?.nombre_ruta ?? "Ruta " + item.ruta_id)
-                : "Micro " + item.micro_id}
-            </AppText>
+                : "Micro " + item.micro_id
+            }
+            subtitle={item.ruta_id ? "Línea guardada" : undefined}
+          >
             <FavoriteControl
               kind={item.ruta_id ? "ruta_id" : "micro_id"}
               id={(item.ruta_id ?? item.micro_id)!}
             />
-          </View>
+          </SectionCard>
         ))
       )}
     </ScreenLayout>

@@ -6,7 +6,7 @@ import { AppText } from "@/components/AppText";
 import { ActionButton } from "@/components/ActionButton";
 import { MapPreview } from "@/components/MapPreview";
 import { restore, useSession } from "@/features/auth/store/session";
-import { colors } from "@/theme";
+import { colors, spacing } from "@/theme";
 
 /** La bienvenida ofrece exploración pública y acceso a los formularios de pasajero. */
 export default function Welcome() {
@@ -21,12 +21,12 @@ export default function Welcome() {
           width: "100%",
           maxWidth: 600,
           alignSelf: "center",
-          padding: 20,
-          gap: 16,
-          justifyContent: "center",
+          padding: spacing.lg,
+          gap: spacing.md,
+          paddingTop: spacing.lg,
         }}
       >
-        <View style={{ height: Math.min(310, Math.max(166, height * 0.3)) }}>
+        <View style={{ height: Math.min(250, Math.max(150, height * 0.25)) }}>
           <MapPreview />
         </View>
         <AppText
@@ -48,7 +48,7 @@ export default function Welcome() {
             onPress={() => void restore()}
           />
         )}
-        <View style={{ gap: 4, marginTop: 8 }}>
+        <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
           <ActionButton
             title="Explorar rutas"
             onPress={() => router.push("/passenger")}

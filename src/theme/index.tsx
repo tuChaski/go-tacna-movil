@@ -13,6 +13,8 @@ export const colors = {
   text: "#0F172A",
   muted: "#475569",
   border: "#E2E8F0",
+  // Borde funcional para identificar campos; las tarjetas conservan borde suave.
+  controlBorder: "#64748B",
   error: "#DC2626",
   errorBg: "#FEF2F2",
   success: "#16A34A",

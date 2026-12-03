@@ -44,7 +44,7 @@ export default function PassengerRoute() {
         )
       }
       active={focused && active !== "background" && active !== "inactive"}
-      account={role ? <AccountActions /> : undefined}
+      account={role ? <AccountActions compact /> : undefined}
       onBack={role ? undefined : () => router.replace(appRoutes.welcome)}
     />
   );

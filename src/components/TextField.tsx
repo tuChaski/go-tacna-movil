@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   View,
-  Text,
   TextInput,
   Pressable,
   StyleSheet,
@@ -63,9 +62,13 @@ export function TextField({ label, error, hint, secure, ...rest }: Props) {
       </View>
 
       {error ? (
-        <Text style={s.error}>{error}</Text>
+        <AppText variant="small" accessibilityRole="alert" style={s.error}>
+          {error}
+        </AppText>
       ) : hint ? (
-        <Text style={s.hint}>{hint}</Text>
+        <AppText variant="small" style={s.hint}>
+          {hint}
+        </AppText>
       ) : null}
     </View>
   );
@@ -74,7 +77,6 @@ export function TextField({ label, error, hint, secure, ...rest }: Props) {
 const s = StyleSheet.create({
   wrapper: { marginBottom: 0 },
   label: {
-    fontSize: 13,
     fontWeight: "600",
     color: colors.text,
     marginBottom: 8,
@@ -84,14 +86,14 @@ const s = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     minHeight: 50,
   },
   boxFocused: { borderColor: colors.primary },
   boxError: { borderColor: colors.error },
-  input: { flex: 1, color: colors.text, fontSize: 15 },
-  hint: { fontSize: 11.5, color: "#94A3B8", marginTop: 6, marginLeft: 2 },
-  error: { fontSize: 12, color: colors.error, marginTop: 6, marginLeft: 2 },
+  input: { flex: 1, color: colors.text, fontSize: 16, minHeight: 48 },
+  hint: { color: colors.muted, marginTop: 6, marginLeft: 2 },
+  error: { color: colors.errorInk, marginTop: 6, marginLeft: 2 },
 });

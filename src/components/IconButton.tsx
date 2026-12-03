@@ -1,6 +1,6 @@
 import { Pressable } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { colors, touchTarget } from "../theme";
+import { colors, radius, touchTarget } from "../theme";
 import { AppIcon } from "./AppIcon";
 /** Da nombre accesible y superficie táctil a un control cartográfico compacto. */
 export function IconButton({
@@ -23,12 +23,12 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => ({
         ...touchTarget,
-        borderRadius: 12,
+        borderRadius: radius.md,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: pressed ? colors.infoBg : colors.surface,
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: colors.controlBorder,
       })}
     >
       <AppIcon icon={icon} color={disabled ? colors.muted : colors.navy} />

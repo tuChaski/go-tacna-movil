@@ -1,9 +1,13 @@
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import { colors, radius, spacing, touchTarget } from "../theme";
 import { AppText } from "./AppText";
+import type { LucideIcon } from "lucide-react-native";
+import { AppIcon } from "./AppIcon";
 
 interface Props {
   title: string;
+  /** El símbolo acompaña al texto y comparte su contraste en cada estado. */
+  icon?: LucideIcon;
   /** Notifica la pulsación; el padre gestiona el negocio y las tareas asíncronas. */
   onPress: () => void;
   variant?: "primary" | "outline" | "danger" | "secondary" | "text";
@@ -21,6 +25,7 @@ interface Props {
  */
 export function ActionButton({
   title,
+  icon,
   onPress,
   variant = "primary",
   disabled = false,
@@ -31,6 +36,7 @@ export function ActionButton({
   const inactive = disabled || loading;
   const outline = variant === "outline";
   const light = outline || variant === "secondary" || variant === "text";
+  const foreground = inactive ? colors.muted : light ? colors.primaryInk : colors.surface;
   return (
     <Pressable
       accessibilityRole="button"
@@ -53,21 +59,18 @@ export function ActionButton({
           borderColor: inactive
             ? colors.disabled
             : outline
-              ? colors.border
+              ? colors.controlBorder
               : "transparent",
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
       {loading && <ActivityIndicator color={colors.muted} />}
+      {!loading && icon && <AppIcon icon={icon} size={20} color={foreground} />}
       <AppText
         variant="label"
         style={{
-          color: inactive
-            ? colors.muted
-            : light
-              ? colors.primaryInk
-              : colors.surface,
+          color: foreground,
           textAlign: "center",
           flexShrink: 1,
         }}
