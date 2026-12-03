@@ -96,12 +96,17 @@ export function BottomSheetCard({
               {title}
             </AppText>
             {children}
+          </ScrollView>
+          {/* El cierre permanece visible incluso con contenido largo o texto ampliado. */}
+          <View
+            style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}
+          >
             <ActionButton
               title="Cerrar ficha"
-              variant="text"
+              variant="outline"
               onPress={onClose}
             />
-          </ScrollView>
+          </View>
         </View>
       </View>
     </Modal>

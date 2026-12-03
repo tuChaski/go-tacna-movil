@@ -50,7 +50,7 @@ export function TrackingAccessNotice({
   }, [guest]);
   return (
     <>
-      <AppText>
+      <AppText variant="small">
         {guest
           ? "Como invitado puedes seguir hasta dos micros por línea."
           : message}

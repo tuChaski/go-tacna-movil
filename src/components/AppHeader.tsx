@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import type { ReactNode } from "react";
 import Svg, { Path, Circle, Rect } from "react-native-svg";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { AppIcon } from "./AppIcon";
@@ -27,10 +28,12 @@ export function AppHeader({
   onBack,
   title = "Go Tacna",
   location,
+  action,
 }: {
   onBack?: () => void;
   title?: string;
   location?: string;
+  action?: ReactNode;
 }) {
   return (
     <View
@@ -40,6 +43,7 @@ export function AppHeader({
         gap: 10,
         paddingHorizontal: 16,
         minHeight: 56,
+        paddingVertical: 8,
         backgroundColor: colors.bg,
       }}
     >
@@ -57,15 +61,21 @@ export function AppHeader({
           <AppIcon icon={ArrowLeft} color={colors.navy} />
         </Pressable>
       ) : null}
-      <BrandMark />
-      <AppText variant="heading" style={{ flex: 1, color: colors.navy }}>
+      {/* En las pantallas internas el título ocupa el lugar de la marca para
+          conservar espacio con texto ampliado y nombres largos. */}
+      {title === "Go Tacna" && <BrandMark />}
+      <AppText
+        variant="heading"
+        style={{ flex: 1, minWidth: 0, color: colors.navy }}
+      >
         {title}
       </AppText>
-      {location && (
+      {location && !action && (
         <AppText variant="small" style={{ color: colors.muted }}>
           {location}
         </AppText>
       )}
+      {action}
     </View>
   );
 }

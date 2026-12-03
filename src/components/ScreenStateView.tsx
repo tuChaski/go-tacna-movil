@@ -8,6 +8,7 @@ import MapPinOff from "lucide-react-native/icons/map-pin-off";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import { AppIcon } from "./AppIcon";
+import type { LucideIcon } from "lucide-react-native";
 
 /**
  * Presenta uno de los cinco escenarios no disponibles con textos compartidos.
@@ -23,10 +24,14 @@ export function ScreenStateView({
   status,
   onAction,
   message,
+  title,
+  icon,
 }: {
   status: Exclude<ScreenStatus, "ready">;
   onAction?: () => void;
   message?: string;
+  title?: string;
+  icon?: LucideIcon;
 }) {
   const content = screenStateContent[status];
   const Icon =
@@ -47,7 +52,7 @@ export function ScreenStateView({
         {status === "loading" ? (
           <ActivityIndicator size="large" color={colors.primary} />
         ) : (
-          <AppIcon icon={Icon} size={24} />
+          <AppIcon icon={icon ?? Icon} size={24} />
         )}
       </View>
       <AppText
@@ -55,7 +60,7 @@ export function ScreenStateView({
         accessibilityRole="header"
         style={styles.centered}
       >
-        {content.title}
+        {title ?? content.title}
       </AppText>
       <AppText style={styles.message}>{message ?? content.message}</AppText>
       {content.action && onAction && (

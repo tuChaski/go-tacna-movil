@@ -80,12 +80,24 @@ test("confirma inicio, descarta muestras tras finalizar y libera el GPS", async 
     const point = { latitud: -18.083772, longitud: -70.264333, velocidad: 0 };
     await act(async () => sample(point));
     expect(sendPosition).toHaveBeenCalledWith(point);
+    expect(screen.getByText("GPS en escucha")).toBeTruthy();
+    expect(
+      screen.getByText("Último envío confirmado por el servidor"),
+    ).toBeTruthy();
+    jest
+      .mocked(sendPosition)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { code: "NETWORK", message: "Sin red" },
+      });
+    await act(async () => sample(point));
+    expect(screen.getByText("Último envío sin confirmar")).toBeTruthy();
     await fireEvent.press(screen.getByText("Finalizar recorrido"));
     await act(async () => dialog.mock.calls[0][2]?.[1]?.onPress?.());
     expect(changeTrip).toHaveBeenLastCalledWith(false);
     expect(remove).toHaveBeenCalled();
     await act(async () => sample(point));
-    expect(sendPosition).toHaveBeenCalledTimes(1);
+    expect(sendPosition).toHaveBeenCalledTimes(2);
   } finally {
     dialog.mockRestore();
   }

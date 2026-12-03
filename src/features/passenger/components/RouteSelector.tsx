@@ -1,10 +1,18 @@
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, TextInput, View } from "react-native";
 import Search from "lucide-react-native/icons/search";
+import Route from "lucide-react-native/icons/route";
+import Check from "lucide-react-native/icons/check";
 import X from "lucide-react-native/icons/x";
 import { AppIcon } from "../../../components/AppIcon";
 import { AppText } from "../../../components/AppText";
-import { colors, routeColor, touchTarget } from "../../../theme";
+import {
+  colors,
+  radius,
+  spacing,
+  routeColor,
+  touchTarget,
+} from "../../../theme";
 import type { PreviewRoute } from "../data/passengerPreview";
 
 /** Trata acentos, espacios y guiones como variantes de la misma búsqueda. */
@@ -56,8 +64,8 @@ export function RouteSelector({
           gap: 8,
           backgroundColor: colors.surface,
           borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 12,
+          borderColor: colors.controlBorder,
+          borderRadius: radius.lg,
           paddingLeft: 14,
         }}
       >
@@ -93,7 +101,10 @@ export function RouteSelector({
           data={results}
           extraData={selectedId}
           keyExtractor={(item) => String(item.route.id)}
-          contentContainerStyle={{ gap: 8 }}
+          contentContainerStyle={{
+            gap: spacing.sm,
+            paddingVertical: spacing.xs,
+          }}
           renderItem={({ item }) => {
             const selected = selectedId === item.route.id;
             const tint = routeColor(item.route.id);
@@ -108,7 +119,9 @@ export function RouteSelector({
                   alignItems: "center",
                   justifyContent: "center",
                   paddingHorizontal: 14,
-                  borderRadius: 12,
+                  paddingVertical: spacing.compact,
+                  maxWidth: 280,
+                  borderRadius: radius.full,
                   flexDirection: "row",
                   gap: 7,
                   backgroundColor: selected ? tint : colors.surface,
@@ -117,17 +130,13 @@ export function RouteSelector({
                   opacity: pressed ? 0.72 : 1,
                 })}
               >
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: selected ? "white" : tint,
-                  }}
-                />
+                <AppIcon icon={selected ? Check : Route} size={18} color={selected ? colors.surface : tint} />
                 <AppText
                   variant="label"
-                  style={{ color: selected ? "white" : colors.navy }}
+                  style={{
+                    color: selected ? "white" : colors.navy,
+                    flexShrink: 1,
+                  }}
                 >
                   {item.label}
                 </AppText>

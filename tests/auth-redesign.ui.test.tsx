@@ -30,6 +30,11 @@ test("el inicio de sesión exige correo y contraseña y envía las credenciales 
   await fireEvent.press(
     screen.getByRole("button", { name: "Mostrar contraseña" }),
   );
+  expect(screen.getByLabelText("Contraseña")).toHaveProp("secureTextEntry", false);
+  expect(screen.getByLabelText("Contraseña")).toHaveDisplayValue("Ejemplo");
+  await fireEvent.press(screen.getByRole("button", { name: "Ocultar contraseña" }));
+  expect(screen.getByLabelText("Contraseña")).toHaveProp("secureTextEntry", true);
+  expect(screen.getByLabelText("Contraseña")).toHaveDisplayValue("Ejemplo");
   await fireEvent.press(screen.getByRole("button", { name: "Ingresar" }));
   expect(enter).toHaveBeenCalledWith("login", {
     correo: "prueba@example.test",

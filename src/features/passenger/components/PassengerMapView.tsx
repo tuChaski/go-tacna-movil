@@ -127,6 +127,8 @@ export function PassengerMapView({
   return (
     <MapView
       ref={map}
+      // La barra de direcciones de Android cubriría el botón «Usar mi ubicación».
+      toolbarEnabled={false}
       style={{ height: Math.max(200, height * 0.56), borderRadius: 16 }}
       onMapReady={() => setReady(true)}
       initialRegion={{

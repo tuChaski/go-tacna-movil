@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import BookmarkPlus from "lucide-react-native/icons/bookmark-plus";
+import BookmarkMinus from "lucide-react-native/icons/bookmark-minus";
 import { ActionButton } from "../../../components/ActionButton";
 import { AppText } from "../../../components/AppText";
 import {
@@ -37,6 +39,7 @@ export function FavoriteControl({
     <ActionButton
       variant="outline"
       disabled={phase !== "ready"}
+      icon={phase === "ready" ? (saved ? BookmarkMinus : BookmarkPlus) : undefined}
       title={
         phase === "loading" || phase === "idle"
           ? "Consultando favoritos…"

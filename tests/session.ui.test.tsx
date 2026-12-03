@@ -58,6 +58,17 @@ test.each(["pasajero", "conductor"])(
   },
 );
 
+test("dos intentos de ingreso simultáneos producen una sola solicitud HTTP", async () => {
+  const denied = { ok: false as const, error: { code: "HTTP" as const, statusCode: 401, message: "Inválido" } };
+  api.mockResolvedValue(denied);
+  // La segunda pulsación llega antes de que se procese la respuesta de la primera.
+  await Promise.all([enter("login", credentials), enter("login", credentials)]);
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(useSession.getState().busy).toBe(false);
+  await enter("login", credentials);
+  expect(api).toHaveBeenCalledTimes(2);
+});
+
 test("el panel administrativo queda fuera del móvil", async () => {
   api.mockResolvedValueOnce(
     ok({

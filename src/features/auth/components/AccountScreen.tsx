@@ -3,6 +3,10 @@ import { ScreenLayout } from "../../../components/ScreenLayout";
 import { AppText } from "../../../components/AppText";
 import { ActionButton } from "../../../components/ActionButton";
 import { ScreenStateView } from "../../../components/ScreenStateView";
+import { SectionCard } from "../../../components/SectionCard";
+import UserRound from "lucide-react-native/icons/user-round";
+import Bookmark from "lucide-react-native/icons/bookmark";
+import LogOut from "lucide-react-native/icons/log-out";
 import { endSession, loadAccount, useSession } from "../store/session";
 
 /** Carga el perfil al abrir la cuenta y en cada reintento. El desmontaje y el
@@ -36,10 +40,9 @@ function AccountContent({
     };
   }, [role, name, attempt]);
   return (
-    <ScreenLayout onBack={onBack}>
-      <AppText variant="title">Mi cuenta</AppText>
+    <ScreenLayout title="Mi cuenta" onBack={onBack}>
       {!role ? (
-        <>
+        <SectionCard title="Accede a tu cuenta" icon={UserRound}>
           <AppText>
             {notice || "Inicia sesión para consultar tu cuenta."}
           </AppText>
@@ -54,16 +57,9 @@ function AccountContent({
             variant="text"
             onPress={onBack}
           />
-        </>
+        </SectionCard>
       ) : (
         <>
-          {role === "pasajero" && onFavorites && (
-            <ActionButton
-              title="Mis favoritos"
-              variant="secondary"
-              onPress={onFavorites}
-            />
-          )}
           {error ? (
             <ScreenStateView
               status="error"
@@ -75,11 +71,11 @@ function AccountContent({
               }}
             />
           ) : profile ? (
-            <>
-              <AppText variant="heading">{profile.nombre}</AppText>
-              <AppText>
-                {profile.rol === "pasajero" ? "Pasajero" : "Conductor"}
-              </AppText>
+            <SectionCard
+              title={profile.nombre}
+              icon={UserRound}
+              subtitle={profile.rol === "pasajero" ? "Pasajero" : "Conductor"}
+            >
               <ActionButton
                 title="Actualizar cuenta"
                 variant="outline"
@@ -89,12 +85,22 @@ function AccountContent({
                   retry((n) => n + 1);
                 }}
               />
-            </>
+            </SectionCard>
           ) : (
             <ScreenStateView status="loading" />
           )}
+          {role === "pasajero" && onFavorites && (
+            <ActionButton
+              title="Mis favoritos"
+              variant="secondary"
+              icon={Bookmark}
+              onPress={onFavorites}
+            />
+          )}
           <ActionButton
             title="Cerrar sesión"
+            variant="text"
+            icon={LogOut}
             loading={busy}
             onPress={() => void endSession()}
           />

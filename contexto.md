@@ -125,3 +125,13 @@ La auditoría del CSV de 6.2 corrigió una última muestra omitida en sus docume
 Expo Go cargó mediante npx expo start en Pixel_10a. Se observaron login y sesión persistida de pasajero y conductor. La reapertura por ADB tras cierre forzado necesitó repetir el enlace; el informe registra esta limitación para reproducirla y revisar el arranque en la entrega final.
 
 Backend develop remoto confirmado en 6e8ea166; sin nuevos contratos faltantes para estas correcciones. Para campo y distribución siguen pendientes servidor accesible fuera de LAN, HTTPS y correo real de recuperación. El [inventario](spec/fase-6.3/inventario.md) prepara revisión visual 6.3.1 y condiciones de 6.4. No se ejecuta todavía el pulido integral ni la distribución.
+
+## Avance de pulido visual 6.3.1 · 01/12/2026
+
+En feature/movil-fase-6-3-1-pulido-visual se implementó una primera revisión de encabezados, acceso compacto a cuenta del pasajero, selector, fichas, bienvenida, formularios y tarjetas de cuenta/favoritos/conductor. Se conservan contratos, clientes y lógica de sesión/telemetría. El [informe de avance](spec/fase-6.3.1/informe.md) explica cambios, capturas y límites.
+
+TypeScript, lint, 32 smoke y 67 UI aprobaron. Expo Go en Pixel_10a permitió comprobar acceso de ambos roles y pantallas principales; cuenta, favoritos y conductor se revisaron también a 360 dp y texto 150 %, restaurando ajustes. El 2 de diciembre se verificaron la ficha, los tres toques, el filtro y el cambio de línea con dos micros en Android. Se verificaron además el fin de recorrido desde la consola y la alerta visual Premium a 200 m en el emulador. El contraste con Figma/tablero permanece parcial. El 3 de diciembre el usuario descartó la prueba con participantes para esta fase. La fase sigue en ejecución, sin declarar distribución ni cierre integral.
+
+### Trabajo futuro · Accesibilidad con TalkBack
+
+Por decisión del equipo, la implementación de mejoras específicas para TalkBack y su aceptación quedan para una entrega futura. Al retomarla, abrir la ficha desde el marcador y desde la lista, escuchar el orden de lectura y comprobar que el foco regresa al micro de origen al cerrar. Corregir según el resultado y validar en un teléfono físico. La etiqueta «Micro 16» se observó en Android. La lectura y el retorno del foco siguen sin verificar. Este pendiente queda fuera del cierre actual de 6.3.1.

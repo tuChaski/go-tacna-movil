@@ -39,6 +39,7 @@ jest.mock("../src/services/websocket/socketClient", () => ({
     setPassengerToken: jest.fn(),
     state: "connected",
     connect: jest.fn(() => ({ ok: true })),
+    requestEta: jest.fn(),
     subscribe: jest.fn(),
     on: jest.fn(),
     onState: jest.fn(() => () => {}),
@@ -83,7 +84,7 @@ test("la línea sigue siendo consultable sin geometría, paraderos ni GPS", asyn
   const view = await render(<PassengerLiveScreen active onBack={onBack} />);
   await fireEvent.press(await screen.findByLabelText("Seleccionar Línea Sur"));
   expect(screen.getByText(/no tiene un trazado/)).toBeTruthy();
-  expect(screen.getByText(/Esperando la lista/)).toBeTruthy();
+  expect(screen.getByText(/Conectando con los micros/)).toBeTruthy();
   const activeFleet: ActiveUnits = {
     rutaId: 2,
     micros: [
@@ -129,9 +130,11 @@ test("la línea sigue siendo consultable sin geometría, paraderos ni GPS", asyn
   await view.rerender(<PassengerLiveScreen active={false} onBack={onBack} />);
   expect(release).toHaveBeenCalledTimes(1);
   await view.rerender(<PassengerLiveScreen active onBack={onBack} />);
-  expect(screen.getByText(/Esperando la lista/)).toBeTruthy();
+  expect(screen.getByText(/Conectando con los micros/)).toBeTruthy();
   expect(screen.queryByText("Micro 7 · moviendo")).toBeNull();
-});
+  // El primer montaje carga los componentes nativos de Jest y recorre la ficha
+  // completa. El margen se aplica solo a este escenario de integración.
+}, 30000);
 
 /** Usa el almacén real de flota y controla únicamente la entrada del socket.
  * Observa los datos que recibe el mapa mientras la lista y la ficha se renderizan. */
@@ -268,6 +271,34 @@ test("la referencia pendiente sobrevive al diálogo del sistema y centra la cám
   expect(map().target).toEqual(map().location);
   await fireEvent.press(screen.getByLabelText("Seleccionar Línea Norte"));
   expect(map().location).toBeUndefined();
+});
+
+test("la ficha retira la llegada confirmada cuando la señal envejece", async () => {
+  const { first, map, snapshot } = await openFleet();
+  jest.mocked(Location.requestForegroundPermissionsAsync)
+    .mockResolvedValueOnce({ granted: false } as never)
+    .mockResolvedValueOnce({ granted: true } as never);
+  jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
+    coords: { latitude: -18.013, longitude: -70.24 },
+  } as never);
+  jest.mocked(socketClient.requestEta).mockResolvedValueOnce({
+    ok: true, data: { microId: first.microId, etaSeconds: 110, estimated: true },
+  });
+  const locate = () => fireEvent.press(screen.getByLabelText("Usar mi ubicación para estimar la llegada"));
+  await locate();
+  expect(screen.getByText(/Permiso de ubicación denegado/)).toBeTruthy();
+  await act(() => map().onSelect(first.microId));
+  expect(screen.getByText("Llegada aproximada · No disponible")).toBeTruthy();
+  expect(socketClient.requestEta).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "Cerrar ficha" }));
+  await locate();
+  await act(() => map().onSelect(first.microId));
+  expect(await screen.findByText("Llegada aproximada · 2 min")).toBeTruthy();
+  await snapshot([{ ...first, lastSeen: Date.now() - 120000 }]);
+  expect(screen.getByText(/Señal antigua/)).toBeTruthy();
+  expect(screen.getByText("Llegada aproximada · No disponible")).toBeTruthy();
+  expect(socketClient.requestEta).toHaveBeenCalledTimes(1);
 });
 
 test("perder Premium y cambiar de línea descartan la activación de cercanía", async () => {

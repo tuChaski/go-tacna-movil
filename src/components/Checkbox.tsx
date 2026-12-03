@@ -1,6 +1,5 @@
 import {
   Pressable,
-  Text,
   View,
   StyleSheet,
   StyleProp,
@@ -8,7 +7,8 @@ import {
 } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import { AppIcon } from "./AppIcon";
-import { colors } from "@/theme";
+import { colors, radius, spacing, touchTarget } from "@/theme";
+import { AppText } from "./AppText";
 
 type Props = {
   checked: boolean;
@@ -26,9 +26,9 @@ export function Checkbox({ checked, onChange, label, style }: Props) {
       style={[s.row, style]}
     >
       <View style={[s.box, checked && s.boxChecked]}>
-        {checked && <AppIcon icon={Check} size={14} color="#fff" />}
+        {checked && <AppIcon icon={Check} size={14} color={colors.surface} />}
       </View>
-      <Text style={s.label}>{label}</Text>
+      <AppText variant="label" style={s.label}>{label}</AppText>
     </Pressable>
   );
 }
@@ -37,19 +37,19 @@ const s = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    minHeight: 48,
+    gap: spacing.compact,
+    ...touchTarget,
   },
   box: {
     width: 20,
     height: 20,
-    borderRadius: 6,
+    borderRadius: radius.sm,
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#fff",
+    borderColor: colors.controlBorder,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  label: { flexShrink: 1, fontSize: 14, color: colors.text, lineHeight: 20 },
+  label: { flexShrink: 1 },
 });
