@@ -70,9 +70,10 @@ La entrega 5.4 se cierra parcialmente. Su informe conserva la falta de ocupació
 | 6.2 · Pruebas de campo | T073, T104 y T105. Medir cobertura, recuperación, latencia, datos y batería durante una hora en una ruta de Tacna. | Mediciones reproducibles con condiciones de red, dispositivos, tiempos y resultados. |
 | 6.3 · Correcciones e informe de calidad | T106. Corregir fallos encontrados, repetir los casos afectados y consolidar evidencia. | Informe con resultados, fallos resueltos, limitaciones y dependencias abiertas. |
 | 6.3.1 · Pulido visual y experiencia de uso | Revisar integralmente las pantallas y flujos implementados, tomando Figma y los hallazgos de 6.2 como referencia. Vincular las tareas existentes de diseño, navegación y usabilidad al preparar la entrega. | Interfaz consistente y recorridos comprobados en Android, con evidencia visual, accesibilidad y regresiones funcionales verificadas antes de distribuir. |
-| 6.4 · Distribución | T107. Preparar la configuración de entrega y el paquete firmado cuando se autorice la distribución. | Artefacto de distribución y validación de instalación. Las pruebas de desarrollo siguen mediante npx expo start. |
+| 6.4 · APK de prueba firmado | T107. Cerrada parcialmente el 4 de diciembre de 2026 por acuerdo del usuario. Entrega 1.0.0, código 2, instalada en Samsung. | Firma e integridad verificadas, arranque, mapa, catálogo, sesión y pruebas de catálogo y acceso por datos móviles. Los pendientes se retoman en 6.5. |
+| 6.5 · Aceptación pública y cierre de entrega | Retomar seguimiento público, escenario de unidad asignada, correo de recuperación y conciliación de evidencia de T063, T065, T103, T106 y T107. | APK aceptado contra servicios públicos, resultados por flujo y limitaciones finales acordadas. |
 
-Antes de crear spec/fase-6.1, volver a leer este documento y verificar en GitHub los criterios y el estado vigente de las tareas. Las subdivisiones 6.1–6.4 son la propuesta de ejecución móvil.
+Antes de crear spec/fase-6.1, volver a leer este documento y verificar en GitHub los criterios y el estado vigente de las tareas. Las subdivisiones 6.1–6.5 organizan la ejecución móvil.
 
 Cada informe de fase incluirá un apartado «Qué falta del backend para completar esta fase». Registrará la versión revisada, las operaciones o datos faltantes, el impacto en el móvil y las pruebas necesarias para aceptar la entrega. Cuando el soporte esté disponible, indicará la evidencia que lo acredita.
 
@@ -135,3 +136,22 @@ TypeScript, lint, 32 smoke y 67 UI aprobaron. Expo Go en Pixel_10a permitió com
 ### Trabajo futuro · Accesibilidad con TalkBack
 
 Por decisión del equipo, la implementación de mejoras específicas para TalkBack y su aceptación quedan para una entrega futura. Al retomarla, abrir la ficha desde el marcador y desde la lista, escuchar el orden de lectura y comprobar que el foco regresa al micro de origen al cerrar. Corregir según el resultado y validar en un teléfono físico. La etiqueta «Micro 16» se observó en Android. La lectura y el retorno del foco siguen sin verificar. Este pendiente queda fuera del cierre actual de 6.3.1.
+
+## Cierre parcial de 6.4 y próxima entrega 6.5
+
+El 4 de diciembre de 2026 el usuario acordó cerrar 6.4 como entrega de APK de prueba con aceptación parcial y trasladar los pendientes a 6.5. Se entregó Go Tacna 1.0.0, código Android 2, paquete pe.gotacna.movil. Se verificaron certificado y SHA-256, instalación en Samsung Galaxy A55, arranque autónomo, Google Maps, catálogo público, ingreso como conductor, restauración y cierre de sesión. Catálogo e ingreso se repitieron mediante datos móviles. El informe conserva el error nativo del primer APK y su corrección en la segunda compilación. [Informe 6.4](spec/fase-6.4/informe.md)
+
+### Alcance previsto de 6.5
+
+1. Diagnosticar el servicio público de tiempo real. El socket conecta en www.go-tacna.site, pero la prueba no recibió route:joined tras route:join. Identificar revisión desplegada, proxy y registros del servicio, resolver la causa y comprobar el DTO esperado incluso con lista vacía.
+2. Preparar una asignación pública de conductor, unidad y línea con autorización para datos de prueba. La cuenta usada ingresa y aparece sin unidad. Verificar inicio, recepción de posiciones recientes en el APK, fin del recorrido y retirada de la unidad.
+3. Comprobar cambio de línea, recuperación de conexión y señal antigua en el paquete instalado. Repetir seguimiento mediante datos móviles. Verificar distancia y llegada con referencia válida y condiciones que permitan estimarlas.
+4. Verificar recuperación de contraseña con correo recibido en una cuenta controlada. Confirmar proveedor y configuración del servidor y registrar solicitud, recuperación e ingreso posterior.
+5. Conciliar T065 con el contrato vigente. El conductor usa HTTP para enviar coordenadas y el pasajero recibe Socket.IO. Asociar a T063 y T103 la evidencia del mapa y los tres toques, indicando desplazamientos adicionales, y consolidar T106/T107 según los resultados.
+6. Revisar con el equipo los pendientes de campo heredados de 6.2, como la medición de una hora y consumo de datos, y decidir su ejecución o aceptación explícita antes de la entrega final.
+7. Si las correcciones afectan al móvil, generar una candidata con código Android superior, verificar firma e integridad e instalar exactamente ese APK para repetir los casos afectados. Consolidar instrucciones de instalación, acceso del equipo a EAS y custodia de credenciales.
+8. Redactar el informe final y actualizar las tareas con evidencia real. Registrar las limitaciones aceptadas y la decisión de entrega.
+
+Antes de crear spec/fase-6.5 se debe volver a leer contexto.md y revisar el estado vigente de las tareas GitHub. El alcance concreto de ajustes finales se fijará con ese contraste.
+
+Las referencias de inDrive quedaron documentadas para evaluación visual futura. Su implementación requiere definir el alcance de los cambios. TalkBack permanece en el apartado de trabajo futuro acordado y la ocupación de pasajeros continúa aplazada.
