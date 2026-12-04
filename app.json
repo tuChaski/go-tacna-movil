@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "rutas-en-tiempo-real-movil",
+    "name": "Go Tacna",
     "slug": "rutas-en-tiempo-real-movil",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.rutasentiemporealmovil"
+      "package": "pe.gotacna.movil",
+      "versionCode": 2
     },
     "web": {
       "output": "static",
@@ -39,6 +40,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a0cc9741-467c-4d1a-9b4f-84066501c4b6"
+      }
+    },
+    "owner": "alexhb"
   }
 }
