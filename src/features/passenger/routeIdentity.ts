@@ -32,7 +32,14 @@ const jsonColors: Record<string, string> = {
 };
 
 export function routeCode(name: string): string | undefined {
-  return /^(?:ruta|línea|linea)\s+([0-9]+[a-z]?|[a-z])\b/i.exec(name.trim())?.[1].toUpperCase();
+  // El prefijo «Ruta/Línea» es opcional: el backend también entrega nombres que son solo el código («13», «10-b»).
+  return /^(?:(?:ruta|línea|linea)\s+)?([0-9]+[a-z]?|[a-z])\b/i.exec(name.trim())?.[1].toUpperCase();
+}
+
+/** Título corto para mostrar: «Ruta 13», o el nombre completo si no hay un código reconocible. */
+export function routeTitle(name: string): string {
+  const code = routeCode(name);
+  return code ? `Ruta ${code}` : name.trim() || "Ruta";
 }
 
 export function routeIdentity(name: string): RouteIdentity {

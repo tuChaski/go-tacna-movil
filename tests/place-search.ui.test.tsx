@@ -18,6 +18,6 @@ test("muestra sugerencias al escribir y deja elegir un lugar sin lupa", async ()
   expect(screen.getByRole("button", { name: "Elegir Plaza Zela" })).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Elegir Plaza Zela" }));
   expect(screen.getByLabelText("Hasta").props.value).toBe("Plaza Zela");
-  expect(screen.getByRole("button", { name: "Elegir origen en el mapa" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Elegir destino en el mapa" })).toBeTruthy();
+  await fireEvent(screen.getByLabelText("Desde"), "focus");
+  expect(screen.getByRole("button", { name: "Elegir en el mapa" })).toBeTruthy();
 });

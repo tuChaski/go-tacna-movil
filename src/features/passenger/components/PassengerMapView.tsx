@@ -3,7 +3,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { colors } from "../../../theme";
 import BusFront from "lucide-react-native/icons/bus-front";
 import { AppIcon } from "../../../components/AppIcon";
-import { routeHalo, routeIdentity } from "../routeIdentity";
+import { routeIdentity } from "../routeIdentity";
 import { separateSharedSegments, type VisualLine } from "../../../utils/mapSeparation";
 import { getSignalFreshness } from "../../../utils/eta";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -133,9 +133,6 @@ export function PassengerMapView({
   const displayLines = useMemo(() => lines ? separateSharedSegments(lines, zoomBucket) : undefined, [lines, zoomBucket]);
   const overlays = useMemo(() => [
     ...(displayLines?.flatMap(({ id, color, coordinates }) => coordinates.length > 1 ? [
-      <Polyline key={`${id}-halo`} coordinates={coordinates} strokeColor={routeHalo(color)} strokeWidth={8} />,
-    ] : []) ?? []),
-    ...(displayLines?.flatMap(({ id, color, coordinates }) => coordinates.length > 1 ? [
       <Polyline key={id} coordinates={coordinates} strokeColor={color} strokeWidth={4} />,
     ] : []) ?? []),
     ...(displayLines?.flatMap(({ id, code, color, coordinates }) => coordinates.length > 1 ? [
@@ -146,25 +143,6 @@ export function PassengerMapView({
       </Marker>,
     ] : []) ?? []),
   ], [displayLines]);
-  const selectionKey = lines ? lines.map((item) => item.id).join(",") : String(routeId ?? "");
-  useEffect(() => {
-    if (!ready || !selectionKey) return;
-    const coordinates = lines ? lines.flatMap((item) => item.coordinates) : line;
-    if (coordinates.length < 2) return;
-    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
-    for (const point of coordinates) {
-      minLat = Math.min(minLat, point.latitude);
-      maxLat = Math.max(maxLat, point.latitude);
-      minLng = Math.min(minLng, point.longitude);
-      maxLng = Math.max(maxLng, point.longitude);
-    }
-    map.current?.fitToCoordinates([
-      { latitude: minLat, longitude: minLng },
-      { latitude: maxLat, longitude: maxLng },
-    ], { edgePadding: { top: 68, right: 65, bottom: 85, left: 30 }, animated: !reduced });
-    // Se ajusta al cambiar la selección; los reportes GPS no reinician la cámara.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, selectionKey, reduced]);
   useEffect(() => {
     if (ready && target)
       map.current?.animateToRegion(

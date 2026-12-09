@@ -1,54 +1,126 @@
+import { Text, View } from "react-native";
+import BusFront from "lucide-react-native/icons/bus-front";
+import Footprints from "lucide-react-native/icons/footprints";
+import Flag from "lucide-react-native/icons/flag";
+import type { LucideIcon } from "lucide-react-native";
+import { AppIcon } from "../../../components/AppIcon";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import type { Coordinates } from "../../../types/geo";
-import type { TripAlternative } from "../services/tripPlanner";
+import { routeLabel, type TripAlternative } from "../services/tripPlanner";
 import type { PassengerUnit } from "../../../store/passengerFleet";
-import { useEffect, useRef, useState } from "react";
+import { distanceMeters } from "../../../utils/geo";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface TripPlannerMapProps {
   origin?: Coordinates;
   destination?: Coordinates;
   alternative?: TripAlternative;
-  picking: "origin" | "destination";
+  picking?: "origin" | "destination";
   onPick: (point: Coordinates) => void;
   units?: PassengerUnit[];
   fill?: boolean;
 }
 
+/** Por debajo de este umbral no se dibuja una etapa peatonal: sería ficticia. */
+const MIN_WALK_M = 3;
+/** Una caminata más corta se dibuja sin etiqueta propia: la etiqueta chocaría con los marcadores. */
+const LABEL_WALK_M = 80;
+const WALK_COLOR = "#475569";
 const mapPoint = (point: Coordinates) => ({ latitude: point.lat, longitude: point.lng });
+const middle = (a: Coordinates, b: Coordinates): Coordinates => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+const walkLabel = (meters: number) => `Camina ${Math.round(meters)} m`;
 
-export function TripPlannerMap({ origin, destination, alternative, onPick, units = [], fill = false }: TripPlannerMapProps) {
+export function TripPlannerMap({ origin, destination, alternative, picking, onPick, units = [], fill = false }: TripPlannerMapProps) {
   const map = useRef<MapView>(null);
+  const userMoved = useRef(false);
+  const coordinates = alternative?.segmento.coordinates;
+  const ride = useMemo(() => coordinates?.map(([lng, lat]) => ({ latitude: lat, longitude: lng })) ?? [], [coordinates]);
   const [ready, setReady] = useState(false);
+
+  const walkStart = origin && alternative ? distanceMeters(origin, alternative.abordaje) ?? 0 : 0;
+  const walkEnd = destination && alternative ? distanceMeters(alternative.descenso, destination) ?? 0 : 0;
+  const showWalkStart = !!origin && !!alternative && walkStart > MIN_WALK_M;
+  const hasCode = !!alternative && alternative.codigo_ruta !== "" && alternative.codigo_ruta !== "?";
+  const showWalkEnd = !!destination && !!alternative && walkEnd > MIN_WALK_M;
+
+  // Una alternativa nueva permite volver a enfocar; el gesto manual lo bloquea hasta entonces.
+  useEffect(() => { userMoved.current = false; }, [alternative?.ruta_id]);
   useEffect(() => {
-    if (!ready) return;
-    const points = [origin, destination, alternative?.abordaje, alternative?.descenso].filter((point): point is Coordinates => !!point);
-    if (points.length > 1) map.current?.fitToCoordinates(points.map(mapPoint), {
-      edgePadding: { top: 180, right: 48, bottom: 240, left: 48 }, animated: true,
-    });
-    else if (points[0]) map.current?.animateToRegion({ ...mapPoint(points[0]), latitudeDelta: 0.025, longitudeDelta: 0.025 }, 250);
-  }, [origin, destination, alternative, ready]);
+    if (!ready || userMoved.current) return;
+    // Se enfoca la primera acción del viaje, sin encuadrar el recorrido completo.
+    const target = alternative
+      ? (showWalkStart && origin ? middle(origin, alternative.abordaje) : alternative.abordaje)
+      : origin ?? destination;
+    if (!target) return;
+    const span = alternative && showWalkStart ? Math.max(0.006, (walkStart / 111_000) * 2.4) : 0.008;
+    map.current?.animateToRegion({ ...mapPoint(target), latitudeDelta: span, longitudeDelta: span }, 250);
+    // Solo depende de los puntos que definen la primera acción.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [origin?.lat, origin?.lng, destination?.lat, destination?.lng, alternative?.ruta_id, alternative?.abordaje.lat, alternative?.abordaje.lng, ready]);
+
   return <MapView
     ref={map}
     style={fill ? { flex: 1, width: "100%" } : { width: "100%", height: 310, borderRadius: 16 }}
     toolbarEnabled={false}
     onMapReady={() => setReady(true)}
-    initialRegion={{ latitude: -18.014, longitude: -70.253, latitudeDelta: 0.055, longitudeDelta: 0.055 }}
-    onPress={(event) => onPick({ lat: event.nativeEvent.coordinate.latitude, lng: event.nativeEvent.coordinate.longitude })}
+    onPanDrag={() => { userMoved.current = true; }}
+    initialRegion={{ latitude: -18.014, longitude: -70.253, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
+    onPress={(event) => picking && onPick({ lat: event.nativeEvent.coordinate.latitude, lng: event.nativeEvent.coordinate.longitude })}
   >
-    {origin && <Marker coordinate={mapPoint(origin)} title="Origen" pinColor="#2563EB" />}
-    {destination && <Marker coordinate={mapPoint(destination)} title="Destino" pinColor="#DC2626" />}
+    {origin && <TripPoint point={origin} label="Origen" showLabel={!alternative} detail={showWalkStart ? `${walkLabel(walkStart)} hasta el punto de abordaje (aproximado)` : undefined} icon={Footprints} color="#2563EB" />}
+    {destination && <TripPoint point={destination} label="Destino" showLabel={!alternative} detail={showWalkEnd ? `${walkLabel(walkEnd)} desde el punto de descenso (aproximado)` : undefined} icon={Flag} color="#B91C1C" />}
     {alternative && <>
-      <Polyline coordinates={alternative.segmento.coordinates.map(([lng, lat]) => ({ latitude: lat, longitude: lng }))}
-        strokeColor={alternative.colores.principal} strokeWidth={5} />
-      {origin && <Polyline coordinates={[mapPoint(origin), mapPoint(alternative.abordaje)]}
-        strokeColor="#475569" strokeWidth={2} lineDashPattern={[6, 6]} />}
-      {destination && <Polyline coordinates={[mapPoint(alternative.descenso), mapPoint(destination)]}
-        strokeColor="#475569" strokeWidth={2} lineDashPattern={[6, 6]} />}
-      <Marker coordinate={mapPoint(alternative.abordaje)} title="Punto sugerido para abordar" pinColor="#16A34A" />
-      <Marker coordinate={mapPoint(alternative.descenso)} title="Punto sugerido para descender" pinColor="#F59E0B" />
+      <Polyline coordinates={ride} strokeColor={alternative.colores.principal} strokeWidth={4}
+        lineCap="round" lineJoin="round" />
+      {/* Las caminatas son rectas aproximadas: se dibujan discontinuas para no sugerir un camino confirmado. */}
+      {showWalkStart && origin && <>
+        <Polyline coordinates={[mapPoint(origin), mapPoint(alternative.abordaje)]}
+          strokeColor={WALK_COLOR} strokeWidth={3} lineDashPattern={[6, 6]} />
+        {walkStart >= LABEL_WALK_M && <TripPoint point={middle(origin, alternative.abordaje)} label={walkLabel(walkStart)} icon={Footprints} color={WALK_COLOR} compact />}
+      </>}
+      {showWalkEnd && destination && <>
+        <Polyline coordinates={[mapPoint(alternative.descenso), mapPoint(destination)]}
+          strokeColor={WALK_COLOR} strokeWidth={3} lineDashPattern={[6, 6]} />
+        {walkEnd >= LABEL_WALK_M && <TripPoint point={middle(alternative.descenso, destination)} label={walkLabel(walkEnd)} icon={Footprints} color={WALK_COLOR} compact />}
+      </>}
+      <TripPoint point={alternative.abordaje} label={hasCode ? `Sube aquí · ${routeLabel(alternative)}` : "Sube aquí"}
+        detail={`${hasCode ? "" : `${alternative.nombre_ruta} · `}Punto sugerido, no es un paradero oficial`} icon={BusFront} color="#16A34A" />
+      <TripPoint point={alternative.descenso} label="Baja aquí"
+        detail="Punto sugerido, no es un paradero oficial" icon={BusFront} color="#B45309" />
     </>}
     {units.filter((unit) => unit.status !== "desconectado").map((unit) =>
       <Marker key={`micro-${unit.microId}`} coordinate={{ latitude: unit.lat, longitude: unit.lng }}
-        title={`Micro ${unit.microId} · ${alternative?.nombre_ruta ?? "Ruta"}`} pinColor={alternative?.colores.principal ?? "#2563EB"} />)}
+        title={`Micro ${unit.microId} · ${alternative?.nombre_ruta ?? "Ruta"}`}
+        pinColor={alternative?.colores.principal ?? "#2563EB"} />)}
   </MapView>;
+}
+
+interface TripPointProps {
+  point: Coordinates; label: string; detail?: string; icon: LucideIcon; color: string; compact?: boolean; showLabel?: boolean;
+}
+
+/** Cambiar el texto remonta el marcador: Android lo guarda como imagen y, si no, conservaría la anterior. */
+function TripPoint(props: TripPointProps) {
+  return <TripPointView key={`${props.label}|${props.showLabel ?? true}`} {...props} />;
+}
+
+/** Marcador compacto con icono reconocible. El detalle se consulta al tocarlo para no
+ * superponer instrucciones largas sobre las calles. Describe puntos sugeridos, nunca
+ * paraderos oficiales. */
+function TripPointView({ point, label, detail, icon, color, compact = false, showLabel = true }: TripPointProps) {
+  // Se dibuja un instante y luego se congela, para no gastar rendimiento al mover el mapa.
+  const [tracking, setTracking] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setTracking(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+  return <Marker coordinate={mapPoint(point)} title={label} description={detail}
+    anchor={{ x: 0.5, y: compact ? 0 : 1 }} tracksViewChanges={tracking}>
+    <View collapsable={false} style={{ alignItems: "center", padding: 2 }}>
+      {!compact && <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: color, alignItems: "center", justifyContent: "center" }}>
+        <AppIcon icon={icon} size={18} color={color} />
+      </View>}
+      {showLabel && <Text numberOfLines={1} style={{ backgroundColor: "#FFFFFF", color: "#142D43", fontSize: 11, fontWeight: "700", borderRadius: 4, paddingHorizontal: 4, borderWidth: compact ? 1 : 0, borderColor: color }}>{label}</Text>}
+    </View>
+  </Marker>;
 }

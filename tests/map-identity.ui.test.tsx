@@ -1,5 +1,5 @@
 import { separateSharedSegments, type VisualLine } from "../src/utils/mapSeparation";
-import { routeHalo, routeIdentity } from "../src/features/passenger/routeIdentity";
+import { routeHalo, routeIdentity, routeTitle } from "../src/features/passenger/routeIdentity";
 
 const segment = [
   { latitude: -18, longitude: -70.25 },
@@ -41,4 +41,18 @@ test("la identidad usa el código público y distingue referencias de colores", 
   expect(routeIdentity("Sin código")).toMatchObject({ primary: "#64748B", source: "desconocido" });
   expect(routeHalo("#B0C2DC")).toBe("#0F294A");
   expect(routeHalo("#D32F2F")).toBe("#FFFFFF");
+});
+
+test("reconoce nombres que son solo el código y no confunde nombres descriptivos", () => {
+  expect(routeIdentity("13")).toMatchObject({ code: "13", primary: "#F46E4D" });
+  expect(routeIdentity("10-b").code).toBe("10");
+  expect(routeIdentity("DEMO La Cultura - Centro").code).toBe("?");
+  expect(routeIdentity("La Cultura - Paseo Cívico").code).toBe("?");
+  expect(routeIdentity("Ruta Centro - Mercado").code).toBe("?");
+});
+
+test("el título corto usa el código o, si no existe, el nombre de la ruta", () => {
+  expect(routeTitle("13")).toBe("Ruta 13");
+  expect(routeTitle("Ruta 101 Gregorio Albarracín")).toBe("Ruta 101");
+  expect(routeTitle("DEMO La Cultura - Centro")).toBe("DEMO La Cultura - Centro");
 });

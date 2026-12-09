@@ -29,6 +29,11 @@ export interface TripSearchResult {
   mensaje: string | null;
 }
 
+/** El backend entrega «?» como código cuando el nombre de la ruta no empieza con uno: en ese
+ * caso se usa el nombre completo para no mostrar «Ruta ?». */
+export const routeLabel = (item: Pick<TripAlternative, "codigo_ruta" | "nombre_ruta">) =>
+  item.codigo_ruta && item.codigo_ruta !== "?" ? `Ruta ${item.codigo_ruta}` : item.nombre_ruta;
+
 const isPoint = (value: unknown): value is Coordinates =>
   isRecord(value) && typeof value.lat === "number" && Number.isFinite(value.lat) &&
   typeof value.lng === "number" && Number.isFinite(value.lng);

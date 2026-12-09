@@ -12,6 +12,7 @@ export interface PlaceSuggestion {
 
 const TACNA = { lat: -18.014, lng: -70.253 };
 const BOUNDS = "-70.7,-18.4,-69.8,-17.6";
+const USER_AGENT = "GoTacna/1.0 (aplicacion movil de transporte, Tacna)";
 const cache = new Map<string, { at: number; places: PlaceSuggestion[] }>();
 
 /** Photon ofrece búsqueda por nombre. Su servidor público sirve para pruebas ocasionales;
@@ -32,19 +33,34 @@ export async function searchPlaces(query: string, reference = TACNA, signal?: Ab
   url.searchParams.set("lat", String(approximateLat));
   url.searchParams.set("lon", String(approximateLng));
   url.searchParams.set("limit", "8");
-  url.searchParams.set("lang", "es");
+  // La instancia pública no admite «es»: default conserva los nombres locales de OSM.
+  url.searchParams.set("lang", "default");
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", onAbort);
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  let timeout: ReturnType<typeof setTimeout>;
+  // El plazo independiente también resuelve si el transporte ignora abort().
+  const deadline = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => {
+      controller.abort();
+      reject(new Error("La búsqueda tardó demasiado. Intenta nuevamente."));
+    }, 8000);
+  });
   let body: unknown;
   try {
-    const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error("La búsqueda de lugares no está disponible.");
-    body = await response.json();
+    body = await Promise.race([
+      (async () => {
+        // Photon rechaza con 403 el User-Agent «okhttp/*» que React Native envía por defecto en
+        // Android. Se identifica la app, como piden las condiciones de uso del servicio público.
+        const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json", "User-Agent": USER_AGENT } });
+        if (!response.ok) throw new Error("La búsqueda de lugares no está disponible.");
+        return response.json();
+      })(),
+      deadline,
+    ]);
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timeout!);
     signal?.removeEventListener("abort", onAbort);
   }
   if (!isRecord(body) || !Array.isArray(body.features)) throw new Error("La búsqueda devolvió datos inválidos.");
