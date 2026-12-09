@@ -33,12 +33,16 @@ export function AppNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role !== "conductor"}>
         <Stack.Screen name="passenger" />
+        <Stack.Screen name="trip-planner" />
       </Stack.Protected>
       <Stack.Protected guard={role === "pasajero"}>
         <Stack.Screen name="favorites" />
+        <Stack.Screen name="my-trips" />
+        <Stack.Screen name="trip-record" />
       </Stack.Protected>
       <Stack.Protected guard={role === "conductor"}>
         <Stack.Screen name="driver" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="driver-whatsapp" />
       </Stack.Protected>
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="ui-preview" />

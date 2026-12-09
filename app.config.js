@@ -5,6 +5,7 @@ module.exports = ({ config }) => {
     ...config,
     plugins: [
       ...(config.plugins || []),
+      "expo-status-bar",
       // Room y WorkManager crean estas clases por reflexión durante el arranque.
       ["expo-build-properties", { android: { extraProguardRules: "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.InputMerger { <init>(); }" } }],
       ["react-native-maps", { androidGoogleMapsApiKey: mapsKey }],

@@ -6,6 +6,7 @@ import { ScreenStateView } from "../../../components/ScreenStateView";
 import { SectionCard } from "../../../components/SectionCard";
 import UserRound from "lucide-react-native/icons/user-round";
 import Bookmark from "lucide-react-native/icons/bookmark";
+import BusFront from "lucide-react-native/icons/bus-front";
 import LogOut from "lucide-react-native/icons/log-out";
 import { endSession, getCachedProfile, loadAccount, useSession } from "../store/session";
 
@@ -16,11 +17,13 @@ function AccountContent({
   onLogin,
   onRegister,
   onFavorites,
+  onTrips,
   onEdit,
   onPassword,
   onLogout,
 }: {
   onFavorites?: () => void;
+  onTrips?: () => void;
   onEdit?: () => void;
   onPassword?: () => void;
   onLogout?: () => void;
@@ -94,6 +97,9 @@ function AccountContent({
               icon={Bookmark}
               onPress={onFavorites}
             />
+          )}
+          {role === "pasajero" && onTrips && (
+            <ActionButton title="Mis viajes" variant="secondary" icon={BusFront} onPress={onTrips} />
           )}
           <ActionButton
             title="Cerrar sesión"

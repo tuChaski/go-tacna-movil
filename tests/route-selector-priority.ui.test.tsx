@@ -26,3 +26,9 @@ test("buscar, seleccionar y limpiar prioriza seleccionadas y luego favoritas", a
   await fireEvent.press(screen.getByLabelText("Seleccionar Ruta 3"));
   expect(labels()[0]).toBe("Quitar Ruta 3");
 });
+
+test("la lista compacta mantiene seleccionadas y favoritas arriba sin duplicados", async () => {
+  await render(<RouteSelector panel searchText="" routes={routes} selectedIds={[2]} favoriteIds={[3, 2]} onSelect={() => {}} />);
+  const labels = screen.getAllByRole("button").map((item) => item.props.accessibilityLabel as string).filter((value) => /^(Seleccionar|Quitar) Ruta/.test(value));
+  expect(labels).toEqual(["Quitar Ruta 2, favorita", "Seleccionar Ruta 3, favorita", "Seleccionar Ruta 1"]);
+});

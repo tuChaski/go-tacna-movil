@@ -188,7 +188,7 @@ async function openFleet(screenElement = <PassengerLiveScreen active />) {
     fireEvent.press(screen.getByRole("button", { name }));
   async function filterFirst() {
     await act(() => map().onSelect(7));
-    await press("Mostrar solo el micro 7");
+    await press("Seguir el micro 7");
   }
   return {
     view,
@@ -210,7 +210,7 @@ test("mapa, contador y lista comparten el filtro y recuperan las posiciones más
   const { first, second, emit, map, press } = await openFleet();
   await press("Ver unidades · 2");
   await press("Micro 7 · moviendo");
-  await press("Mostrar solo el micro 7");
+  await press("Seguir el micro 7");
   expect(map().units.map((u) => u.microId)).toEqual([7]);
   expect(screen.queryByText("Micro 8 · moviendo")).toBeNull();
   expect(screen.getByRole("button", { name: "Ver unidades · 1" })).toBeTruthy();

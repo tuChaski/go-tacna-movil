@@ -9,6 +9,7 @@ export default function AccountRoute() {
       onEdit={() => router.push("/edit-profile")}
       onPassword={() => router.push("/change-password")}
       onFavorites={() => router.push("/favorites")}
+      onTrips={() => router.push("/my-trips")}
       onBack={() => router.replace("/passenger")}
       onLogin={() => router.replace("/login")}
       onRegister={() => router.replace("/register")}

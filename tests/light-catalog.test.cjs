@@ -33,4 +33,7 @@ test('el catálogo es ligero; el detalle se solicita bajo demanda y se reutiliza
   assert.equal(calls.filter((path) => path.endsWith('/trazado')).length, 1);
   await loadRouteDetail(101);
   assert.equal(calls.length, 3);
+  const refreshed = await loadLightCatalog(true);
+  assert.equal(refreshed.ok, true);
+  assert.equal(calls.filter((path) => path.endsWith('/rutas/catalogo')).length, 2);
 });

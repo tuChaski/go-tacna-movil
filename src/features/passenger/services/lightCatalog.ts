@@ -17,8 +17,8 @@ const details = new Map<number, Route>();
 const pendingDetails = new Map<number, Promise<Result<Route>>>();
 
 /** El listado no contiene geometría. Las peticiones concurrentes comparten trabajo. */
-export function loadLightCatalog(): Promise<Result<LightRoute[]>> {
-  if (catalog && Date.now() - catalogAt < 24 * 60 * 60 * 1000)
+export function loadLightCatalog(force = false): Promise<Result<LightRoute[]>> {
+  if (!force && catalog?.length && Date.now() - catalogAt < 24 * 60 * 60 * 1000)
     return Promise.resolve({ ok: true, data: catalog });
   if (pendingCatalog) return pendingCatalog;
   pendingCatalog = httpClient.request({ path: "rutas/catalogo" }, isCatalog)
