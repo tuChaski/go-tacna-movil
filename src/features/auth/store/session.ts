@@ -10,6 +10,9 @@ import {
   authenticate,
   readProfile,
   revoke,
+  saveProfile,
+  savePassword,
+  type Profile,
   type Registration,
 } from "../services/authService";
 
@@ -39,6 +42,8 @@ export const useSession = create<Session>(() => ({
 }));
 const update = useSession.setState;
 let currentToken: string | null = null;
+let cachedProfile: Profile | undefined;
+export function getCachedProfile() { return cachedProfile; }
 
 // Solo el rol pasajero confirmado presenta su credencial al canal de pasajeros.
 useSession.subscribe((next, previous) => {
@@ -56,8 +61,30 @@ export async function loadAccount() {
   const result = await readProfile(token);
   if (currentToken !== token)
     return failure("CANCELLED", "La sesión ha cambiado.");
+  if (result.ok) cachedProfile = result.data.data.data;
   if (!result.ok && [401, 403].includes(result.error.statusCode ?? 0))
     await endSession("Tu sesión ya no está activa.");
+  return result;
+}
+
+export async function updateOwnProfile(body: Pick<Required<Profile>, "nombre" | "apellido" | "correo" | "telefono">) {
+  const token = currentToken;
+  if (!token) return failure("CANCELLED", "Inicia sesión para continuar.");
+  const result = await saveProfile(token, body);
+  if (token !== currentToken) return failure("CANCELLED", "La sesión ha cambiado.");
+  if (result.ok) {
+    cachedProfile = result.data.data.data;
+    update({ name: cachedProfile.nombre });
+  }
+  return result;
+}
+
+export async function changeOwnPassword(body: { password_actual: string; password: string; password_confirmation: string }) {
+  const token = currentToken;
+  if (!token) return failure("CANCELLED", "Inicia sesión para continuar.");
+  const result = await savePassword(token, body);
+  if (token !== currentToken) return failure("CANCELLED", "La sesión ha cambiado.");
+  if (result.ok) await endSession("Contraseña actualizada. Inicia sesión nuevamente.");
   return result;
 }
 
@@ -121,6 +148,7 @@ function allowed(role: string): role is Role {
 export async function endSession(notice = "") {
   const token = currentToken;
   currentToken = null;
+  cachedProfile = undefined;
   clearTimeout(expiration);
   update({ role: null, name: "", notice, busy: true });
   try {
@@ -131,9 +159,13 @@ export async function endSession(notice = "") {
         "No se pudo limpiar el almacenamiento seguro. Vuelve a intentar el cierre.",
     });
   } finally {
+    // La limpieza local ya terminó: no bloquear la pantalla inicial mientras
+    // el servidor confirma la revocación del token anterior.
+    update({ busy: false, ready: true });
     if (token) {
       const revoked = await revoke(token);
       if (
+        currentToken === null &&
         !revoked.ok &&
         !notice &&
         !useSession.getState().notice &&
@@ -145,7 +177,6 @@ export async function endSession(notice = "") {
         });
       }
     }
-    update({ busy: false, ready: true });
   }
 }
 
@@ -190,6 +221,7 @@ export async function enter(
       return;
     }
     currentToken = token;
+    cachedProfile = usuario;
     update({
       role: usuario.rol,
       name: usuario.nombre,
@@ -239,6 +271,7 @@ export async function restore() {
       return;
     }
     const profile = result.data.data.data;
+    cachedProfile = profile;
     if (!allowed(profile.rol) || !profile.activo) {
       await endSession("Cuenta sin acceso móvil.");
       return;

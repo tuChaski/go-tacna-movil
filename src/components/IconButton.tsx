@@ -8,11 +8,13 @@ export function IconButton({
   icon,
   onPress,
   disabled = false,
+  active = false,
 }: {
   label: string;
   icon: LucideIcon;
   onPress: () => void;
   disabled?: boolean;
+  active?: boolean;
 }) {
   return (
     <Pressable
@@ -26,7 +28,7 @@ export function IconButton({
         borderRadius: radius.md,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed ? colors.infoBg : colors.surface,
+        backgroundColor: pressed ? colors.infoBg : active ? colors.mint : colors.surface,
         borderWidth: 1,
         borderColor: colors.controlBorder,
       })}

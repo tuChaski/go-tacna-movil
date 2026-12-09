@@ -10,8 +10,13 @@ export interface Registration {
   password: string;
 }
 
-interface Profile {
+export interface Profile {
+  id?: number;
+  dni?: string;
   nombre: string;
+  apellido?: string;
+  correo?: string;
+  telefono?: string;
   rol: string;
   activo: boolean;
 }
@@ -61,6 +66,20 @@ export function revoke(token: string) {
       method: "POST",
       headers: { Authorization: "Bearer " + token },
     },
+    (v): v is { success: true } => isRecord(v) && v.success === true,
+  );
+}
+
+export function saveProfile(token: string, body: Pick<Required<Profile>, "nombre" | "apellido" | "correo" | "telefono">) {
+  return httpClient.request(
+    { path: "auth/me", method: "PATCH", body, headers: { Authorization: "Bearer " + token } },
+    (v): v is { success: true; data: Profile } => isRecord(v) && v.success === true && isProfile(v.data),
+  );
+}
+
+export function savePassword(token: string, body: { password_actual: string; password: string; password_confirmation: string }) {
+  return httpClient.request(
+    { path: "auth/password/change", method: "POST", body, headers: { Authorization: "Bearer " + token } },
     (v): v is { success: true } => isRecord(v) && v.success === true,
   );
 }

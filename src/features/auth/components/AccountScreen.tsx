@@ -6,8 +6,9 @@ import { ScreenStateView } from "../../../components/ScreenStateView";
 import { SectionCard } from "../../../components/SectionCard";
 import UserRound from "lucide-react-native/icons/user-round";
 import Bookmark from "lucide-react-native/icons/bookmark";
+import BusFront from "lucide-react-native/icons/bus-front";
 import LogOut from "lucide-react-native/icons/log-out";
-import { endSession, loadAccount, useSession } from "../store/session";
+import { endSession, getCachedProfile, loadAccount, useSession } from "../store/session";
 
 /** Carga el perfil al abrir la cuenta y en cada reintento. El desmontaje y el
  * cambio de identidad invalidan respuestas pendientes para proteger los datos. */
@@ -16,15 +17,23 @@ function AccountContent({
   onLogin,
   onRegister,
   onFavorites,
+  onTrips,
+  onEdit,
+  onPassword,
+  onLogout,
 }: {
   onFavorites?: () => void;
+  onTrips?: () => void;
+  onEdit?: () => void;
+  onPassword?: () => void;
+  onLogout?: () => void;
   onBack: () => void;
   onLogin: () => void;
   onRegister: () => void;
 }) {
   const { role, name, busy, notice } = useSession();
   const [attempt, retry] = useState(0);
-  const [profile, setProfile] = useState<{ nombre: string; rol: string }>();
+  const [profile, setProfile] = useState(getCachedProfile);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -33,7 +42,7 @@ function AccountContent({
       void loadAccount().then((result) => {
         if (!active) return;
         if (result.ok) setProfile(result.data.data.data);
-        else setError(result.error.message);
+        else if (!getCachedProfile()) setError(result.error.message);
       });
     return () => {
       active = false;
@@ -65,26 +74,18 @@ function AccountContent({
               status="error"
               message={error}
               onAction={() => {
-                setProfile(undefined);
                 setError("");
                 retry((n) => n + 1);
               }}
             />
           ) : profile ? (
             <SectionCard
-              title={profile.nombre}
+              title={[profile.nombre, profile.apellido].filter(Boolean).join(" ")}
               icon={UserRound}
               subtitle={profile.rol === "pasajero" ? "Pasajero" : "Conductor"}
             >
-              <ActionButton
-                title="Actualizar cuenta"
-                variant="outline"
-                onPress={() => {
-                  setProfile(undefined);
-                  setError("");
-                  retry((n) => n + 1);
-                }}
-              />
+              {onEdit && <ActionButton title="Editar perfil" variant="outline" onPress={onEdit} />}
+              {onPassword && <ActionButton title="Cambiar contraseña" variant="outline" onPress={onPassword} />}
             </SectionCard>
           ) : (
             <ScreenStateView status="loading" />
@@ -97,12 +98,15 @@ function AccountContent({
               onPress={onFavorites}
             />
           )}
+          {role === "pasajero" && onTrips && (
+            <ActionButton title="Mis viajes" variant="secondary" icon={BusFront} onPress={onTrips} />
+          )}
           <ActionButton
             title="Cerrar sesión"
             variant="text"
             icon={LogOut}
             loading={busy}
-            onPress={() => void endSession()}
+            onPress={onLogout ?? (() => void endSession())}
           />
         </>
       )}

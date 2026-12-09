@@ -21,6 +21,7 @@ export function ScreenLayout({
   headerAction,
   compact = false,
   embedded = false,
+  scrollable = true,
   children,
 }: PropsWithChildren<{
   embedded?: boolean;
@@ -31,6 +32,7 @@ export function ScreenLayout({
   /** Acceso secundario compacto; no desplaza el contenido operativo de la pantalla. */
   headerAction?: ReactNode;
   compact?: boolean;
+  scrollable?: boolean;
 }>) {
   return (
     <SafeAreaView
@@ -40,13 +42,12 @@ export function ScreenLayout({
       <AppHeader
         onBack={onBack}
         title={title}
-        location={title ? undefined : "Tacna"}
         action={headerAction}
       />
       {persistentContent && (
         <View style={styles.fixed}>{persistentContent}</View>
       )}
-      <ScrollView
+      {scrollable ? <ScrollView
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -56,7 +57,10 @@ export function ScreenLayout({
           <AppText style={{ color: colors.muted }}>{subtitle}</AppText>
         )}
         {children}
-      </ScrollView>
+      </ScrollView> : <View style={[styles.content, styles.fillContent, compact && { gap: spacing.md }]}>
+        {subtitle && <AppText style={{ color: colors.muted }}>{subtitle}</AppText>}
+        {children}
+      </View>}
     </SafeAreaView>
   );
 }
@@ -77,5 +81,6 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
   },
+  fillContent: { flex: 1, minHeight: 0, paddingBottom: spacing.md },
   titles: { gap: spacing.sm },
 });

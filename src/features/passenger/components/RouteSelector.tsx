@@ -1,16 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, TextInput, View } from "react-native";
 import Search from "lucide-react-native/icons/search";
 import Route from "lucide-react-native/icons/route";
 import Check from "lucide-react-native/icons/check";
 import X from "lucide-react-native/icons/x";
+import Star from "lucide-react-native/icons/star";
+import { routeHalo, routeIdentity } from "../routeIdentity";
 import { AppIcon } from "../../../components/AppIcon";
 import { AppText } from "../../../components/AppText";
 import {
   colors,
   radius,
   spacing,
-  routeColor,
   touchTarget,
 } from "../../../theme";
 import type { PreviewRoute } from "../data/passengerPreview";
@@ -24,24 +25,42 @@ function normalize(value: string) {
     .replace(/[\s-]+/g, "");
 }
 export function routeLabel(name: string) {
-  return name.replace(/^(?:línea|linea|ruta)\s+([\d][\w-]*)$/i, "$1");
+  return name.replace(/^(?:línea|linea|ruta)\s+([\d][\w-]*|[a-z])$/i, "$1");
 }
-type Choice = PreviewRoute & { companyName?: string };
+type Choice = Omit<PreviewRoute, "route"> & { route: Pick<PreviewRoute["route"], "id" | "nombre_ruta">; companyName?: string };
 /** Filtra el catálogo en memoria conservando el orden original dentro de cada grupo. */
 export function RouteSelector({
   routes,
   selectedId,
+  selectedIds,
+  favoriteIds = [],
   onSelect,
+  panel = false,
+  searchText,
 }: {
   routes: Choice[];
   selectedId?: number;
+  selectedIds?: number[];
+  favoriteIds?: number[];
   onSelect: (id: number) => void;
   compact?: boolean;
+  panel?: boolean;
+  searchText?: string;
 }) {
   const [query, setQuery] = useState("");
+  const list = useRef<FlatList<Choice>>(null);
+  const selectionKey = (selectedIds ?? (selectedId === undefined ? [] : [selectedId])).join(",");
+  useEffect(() => {
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [selectionKey]);
   const results = useMemo(() => {
-    const term = normalize(query);
-    if (!term) return routes;
+    const term = normalize(searchText ?? query);
+    if (!term) {
+      const selected = new Set(selectedIds ?? (selectedId === undefined ? [] : [selectedId]));
+      const favorites = new Set(favoriteIds);
+      const priority = (id: number) => selected.has(id) ? 0 : favorites.has(id) ? 1 : 2;
+      return [...routes].sort((a, b) => priority(a.route.id) - priority(b.route.id));
+    }
     const exact: Choice[] = [],
       partial: Choice[] = [];
     for (const item of routes) {
@@ -53,11 +72,15 @@ export function RouteSelector({
       if (terms.includes(term)) exact.push(item);
       else if (terms.some((value) => value.includes(term))) partial.push(item);
     }
-    return [...exact, ...partial];
-  }, [query, routes]);
+    const found = [...exact, ...partial];
+    const selected = new Set(selectedIds ?? (selectedId === undefined ? [] : [selectedId]));
+    const favorites = new Set(favoriteIds);
+    const priority = (id: number) => selected.has(id) ? 0 : favorites.has(id) ? 1 : 2;
+    return found.sort((a, b) => priority(a.route.id) - priority(b.route.id));
+  }, [query, searchText, routes, selectedId, selectedIds, favoriteIds]);
   return (
-    <View style={{ gap: 8 }}>
-      <View
+    <View style={{ gap: 8, flex: panel ? 1 : undefined, minHeight: 0 }}>
+      {!panel && <View
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -71,7 +94,7 @@ export function RouteSelector({
       >
         <AppIcon icon={Search} size={18} color={colors.muted} />
         <TextInput
-          placeholder="¿Qué ruta buscas?"
+          placeholder="Buscar una línea"
           accessibilityLabel="Buscar ruta"
           value={query}
           onChangeText={setQuery}
@@ -92,26 +115,47 @@ export function RouteSelector({
             <AppIcon icon={X} />
           </Pressable>
         )}
-      </View>
+      </View>}
       {results.length ? (
         <FlatList
-          horizontal
+          ref={list}
+          horizontal={!panel}
           keyboardShouldPersistTaps="handled"
           showsHorizontalScrollIndicator={false}
           data={results}
-          extraData={selectedId}
+          extraData={selectedIds ?? selectedId}
           keyExtractor={(item) => String(item.route.id)}
-          contentContainerStyle={{
-            gap: spacing.sm,
-            paddingVertical: spacing.xs,
-          }}
+          contentContainerStyle={panel ? { paddingBottom: spacing.sm } : { gap: spacing.sm, paddingVertical: spacing.xs }}
           renderItem={({ item }) => {
-            const selected = selectedId === item.route.id;
-            const tint = routeColor(item.route.id);
+            const selected = selectedIds ? selectedIds.includes(item.route.id) : selectedId === item.route.id;
+            const identity = routeIdentity(item.label);
+            const favorite = favoriteIds.includes(item.route.id);
+            if (panel) return (
+              <Pressable accessibilityRole="button"
+                accessibilityLabel={`${selected ? "Quitar" : "Seleccionar"} ${item.route.nombre_ruta}${favorite ? ", favorita" : ""}`}
+                accessibilityState={{ selected }} onPress={() => onSelect(item.route.id)}
+                style={({ pressed }) => ({ ...touchTarget, minHeight: 62, paddingHorizontal: spacing.md,
+                  flexDirection: "row", alignItems: "center", gap: spacing.compact,
+                  borderBottomWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ minWidth: 48, height: 42, borderRadius: radius.sm, backgroundColor: identity.primary,
+                  alignItems: "center", justifyContent: "center" }}>
+                  <AppText variant="heading" style={{ color: routeHalo(identity.primary) }}>{identity.code}</AppText>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AppText variant="label" numberOfLines={1}>{item.label}</AppText>
+                  {!!item.description && <AppText variant="small" numberOfLines={1} style={{ color: colors.muted }}>{item.description}</AppText>}
+                </View>
+                <Star size={20} color={favorite ? "#B77900" : colors.muted} fill={favorite ? "#FACC15" : "none"} />
+                <View style={{ width: 25, height: 25, borderRadius: 5, borderWidth: 2, borderColor: selected ? colors.primary : colors.muted,
+                  backgroundColor: selected ? colors.primary : colors.surface, alignItems: "center", justifyContent: "center" }}>
+                  {selected && <AppIcon icon={Check} size={16} color={colors.surface} />}
+                </View>
+              </Pressable>
+            );
             return (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Seleccionar ${item.route.nombre_ruta}`}
+                accessibilityLabel={`${selected ? "Quitar" : "Seleccionar"} ${item.route.nombre_ruta}`}
                 accessibilityState={{ selected }}
                 onPress={() => onSelect(item.route.id)}
                 style={({ pressed }) => ({
@@ -124,17 +168,21 @@ export function RouteSelector({
                   borderRadius: radius.full,
                   flexDirection: "row",
                   gap: 7,
-                  backgroundColor: selected ? tint : colors.surface,
-                  borderWidth: 1,
-                  borderColor: selected ? tint : colors.border,
+                  backgroundColor: selected ? colors.infoBg : colors.surface,
+                  borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? colors.navy : colors.border,
                   opacity: pressed ? 0.72 : 1,
                 })}
               >
-                <AppIcon icon={selected ? Check : Route} size={18} color={selected ? colors.surface : tint} />
+                <View style={{ width: 13, height: 25, borderRadius: 4, overflow: "hidden", backgroundColor: identity.primary }}>
+                  {identity.secondary && <View style={{ height: 5, backgroundColor: identity.secondary }} />}
+                  {identity.additional && <View style={{ height: 4, backgroundColor: identity.additional }} />}
+                </View>
+                <AppIcon icon={selected ? Check : Route} size={17} color={colors.navy} />
                 <AppText
                   variant="label"
                   style={{
-                    color: selected ? "white" : colors.navy,
+                    color: colors.navy,
                     flexShrink: 1,
                   }}
                 >
@@ -145,7 +193,7 @@ export function RouteSelector({
           }}
         />
       ) : (
-        !!query && (
+        !!(searchText ?? query) && (
           <AppText variant="small">
             Ninguna línea coincide con tu búsqueda.
           </AppText>

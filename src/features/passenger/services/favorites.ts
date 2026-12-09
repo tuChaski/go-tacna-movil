@@ -38,9 +38,11 @@ interface FavoritesState {
 const initial: FavoritesState = { phase: "idle", items: [], message: "" };
 export const useFavorites = create<FavoritesState>(() => initial);
 let generation = 0;
+let lastLoaded = 0;
 useSession.subscribe((next, prev) => {
   if (next.role !== prev.role || next.generation !== prev.generation) {
     generation++;
+    lastLoaded = 0;
     useFavorites.setState(initial);
   }
 });
@@ -51,7 +53,6 @@ function report(
 ) {
   useFavorites.setState({
     phase: error.statusCode === 403 ? "denied" : "error",
-    items: [],
     message:
       error.statusCode === 403
         ? "Tu cuenta no tiene acceso a favoritos."
@@ -65,7 +66,7 @@ function report(
 export async function loadFavorites() {
   const { phase } = useFavorites.getState();
   if (
-    phase === "loading" ||
+    phase === "loading" || (phase === "ready" && Date.now() - lastLoaded < 60_000) ||
     phase === "saving" ||
     useSession.getState().role !== "pasajero"
   )
@@ -90,7 +91,8 @@ export async function loadFavorites() {
     for (const item of response.data) items.set(item.id, item);
     if (page === response.meta.last_page) break;
   }
-  useFavorites.setState({ items: Array.from(items.values()), phase: "ready" });
+  lastLoaded = Date.now();
+  useFavorites.setState({ items: Array.from(items.values()), phase: "ready", message: "" });
 }
 
 /** Serializa las escrituras. Si se pierde la respuesta, solo una lectura permite volver a editar. */

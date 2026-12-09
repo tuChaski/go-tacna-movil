@@ -12,7 +12,7 @@ import BusFront from "lucide-react-native/icons/bus-front";
 
 /** Consulta la asignación al entrar o al actualizar. El indicador local evita
  * aplicar una respuesta anterior si se desmonta la pantalla o cambia la consulta. */
-export function DriverAssignmentScreen() {
+export function DriverAssignmentScreen({ onWhatsapp }: { onWhatsapp?: () => void } = {}) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof getDriverProfile>>>();
@@ -82,6 +82,7 @@ export function DriverAssignmentScreen() {
         />
       )}
       {!hasControls && <AccountActions />}
+      {onWhatsapp && <ActionButton title="Contacto para objetos perdidos" variant="outline" onPress={onWhatsapp} />}
     </ScreenLayout>
   );
 }

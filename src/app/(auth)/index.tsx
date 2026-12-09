@@ -14,7 +14,7 @@ export default function Welcome() {
   const { height } = useWindowDimensions();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <AppHeader location="Tacna, Perú" />
+      <AppHeader />
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,

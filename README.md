@@ -53,3 +53,5 @@ npx expo install --check                 # revisar versiones compatibles
 Usa `npx expo install <paquete>` para agregar módulos compatibles con el SDK instalado. `npm run lint` y `npm run typecheck` comprueban el código. Las funciones que necesiten módulos nativos no incluidos en Expo Go requerirán una compilación de desarrollo propia.
 
 La API y el contrato WebSocket están definidos en [docs](../rutas-en-tiempo-real-docs/contratos/); el código de los servicios está en [backend](../rutas-en-tiempo-real-backend/).
+
+El planificador sugiere lugares mientras se escribe usando Photon y datos de OpenStreetMap. Para pruebas locales usa `photon.komoot.io` con una pausa entre consultas y resultados limitados a Tacna. La demo pública solo admite uso ocasional y no garantiza disponibilidad; para una entrega con usuarios reales configura `EXPO_PUBLIC_PLACES_URL` con una instancia propia o un servicio autorizado. Si la búsqueda falla, aún puedes elegir ambos puntos tocando el mapa.

@@ -17,8 +17,8 @@ export function usePassengerLocation() {
   );
   async function locate() {
     const current = ++generation.current;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     setBusy(true);
-    setReference(undefined);
     setNotice("Buscando tu ubicación…");
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
@@ -35,14 +35,13 @@ export function usePassengerLocation() {
         return;
       }
       if (current !== generation.current) return;
-      const { coords } = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const { coords } = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("timeout")), 12000); }),
+      ]);
       if (current === generation.current) {
         setReference({ lat: coords.latitude, lng: coords.longitude });
-        setNotice(
-          "Distancia y llegada usan la ubicación que acabas de consultar.",
-        );
+        setNotice("");
       }
     } catch {
       if (current === generation.current)
@@ -50,6 +49,7 @@ export function usePassengerLocation() {
           "No se pudo obtener tu ubicación. Puedes volver a intentarlo.",
         );
     } finally {
+      if (timeout) clearTimeout(timeout);
       if (current === generation.current) setBusy(false);
     }
   }
