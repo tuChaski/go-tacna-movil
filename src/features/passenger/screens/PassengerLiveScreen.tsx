@@ -39,10 +39,9 @@ import { ProximityAlert } from "../components/ProximityAlert";
 import { OccupancyInfo } from "../components/OccupancyInfo";
 import { useSession } from "../../auth/store/session";
 import { loadFavorites, useFavorites } from "../services/favorites";
-import { routeIdentity } from "../routeIdentity";
+import { routeIdentity, routeTitle } from "../routeIdentity";
 import type { VisualLine } from "../../../utils/mapSeparation";
 import Search from "lucide-react-native/icons/search";
-import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import { AppIcon } from "../../../components/AppIcon";
 import { confirmTravel, getMicroSummary, recordTravelActivity, type MicroSummary } from "../services/travelHistory";
 
@@ -186,13 +185,6 @@ export function PassengerLiveScreen({
       <View style={{ width: 42, height: 4, borderRadius: 2, alignSelf: "center", backgroundColor: colors.border, marginBottom: spacing.sm }} />
       <View style={{ paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <AppText variant="heading" style={{ color: colors.navy }}>Líneas de transporte</AppText>
-        <IconButton label="Actualizar líneas" icon={RefreshCw} onPress={() => {
-          setCatalogStatus("loading");
-          void loadLightCatalog(true).then((result) => {
-            if (result.ok) { cachedRoutes = result.data; setRoutes(result.data); setCatalogStatus(result.data.length ? "ready" : "empty"); setMessage(result.data.length ? "" : "No hay líneas disponibles."); }
-            else { setCatalogStatus("error"); setMessage(result.error.message); }
-          });
-        }} />
       </View>
       {catalogStatus !== "ready" && !routes.length && <ScreenStateView status={catalogStatus} message={message}
         onAction={() => { setCatalogStatus("loading"); void loadLightCatalog(true).then((result) => { if (result.ok) { cachedRoutes = result.data; setRoutes(result.data); setCatalogStatus(result.data.length ? "ready" : "empty"); setMessage(result.data.length ? "" : "No hay líneas disponibles."); } else { setCatalogStatus("error"); setMessage(result.error.message); } }); }} />}
@@ -307,7 +299,7 @@ function RouteTracking({
           <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 7 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={{ width: 6, height: 24, borderRadius: 3, backgroundColor: routeIdentity(route.nombre_ruta).primary }} />
-              <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>{route.nombre_ruta}</AppText>
+              <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>{routeTitle(route.nombre_ruta)}</AppText>
             </View>
           </View>
           {favoriteAction?.("ruta_id", route.id)}
@@ -337,10 +329,10 @@ function RouteTracking({
           <ScrollView><ProximityAlert key={JSON.stringify(location.reference)} units={fleet.units} reference={location.reference} onLocate={location.locate} busy={location.busy} onArrived={showAlert} /></ScrollView>
         </View>}
       </View>
-      <BottomSheetCard visible={expanded} title={route.nombre_ruta} onClose={() => setExpanded(false)}>
+      <BottomSheetCard visible={expanded} title={routeTitle(route.nombre_ruta)} onClose={() => setExpanded(false)}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ width: 24, height: 8, borderRadius: 4, backgroundColor: routeIdentity(route.nombre_ruta).primary }} />
-          <AppText variant="small">Ruta {routeIdentity(route.nombre_ruta).code} · referencia visual</AppText>
+          <AppText variant="small">{routeTitle(route.nombre_ruta)} · referencia visual</AppText>
         </View>
         {filteredId !== undefined && (
           <>

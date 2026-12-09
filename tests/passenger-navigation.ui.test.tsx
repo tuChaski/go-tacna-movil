@@ -27,6 +27,8 @@ test("el punto elegido actualiza Hasta y conserva las dos pestañas fijas", asyn
   await render(<TripPlannerScreen />);
   expect(screen.getByRole("tab", { name: "Cómo llegar" }).props.accessibilityState.selected).toBe(true);
   expect(screen.getByRole("tab", { name: "Ver rutas" })).toBeTruthy();
+  await fireEvent(screen.getByLabelText("Hasta"), "focus");
+  await fireEvent.press(screen.getByRole("button", { name: "Elegir en el mapa" }));
   await fireEvent.press(screen.getByRole("button", { name: "Elegir punto" }));
   await waitFor(() => expect(screen.getByLabelText("Hasta").props.value).toBe("Av. Bolognesi, Tacna"));
   await fireEvent.press(screen.getByRole("tab", { name: "Ver rutas" }));
