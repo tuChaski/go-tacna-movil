@@ -155,3 +155,7 @@ El 4 de diciembre de 2026 el usuario acordó cerrar 6.4 como entrega de APK de p
 Antes de crear spec/fase-6.5 se debe volver a leer contexto.md y revisar el estado vigente de las tareas GitHub. El alcance concreto de ajustes finales se fijará con ese contraste.
 
 Las referencias de inDrive quedaron documentadas para evaluación visual futura. Su implementación requiere definir el alcance de los cambios. TalkBack permanece en el apartado de trabajo futuro acordado y la ocupación de pasajeros continúa aplazada.
+
+### Ampliación funcional acordada para 6.5
+
+La fase 6.5 incorpora selección simultánea de líneas en el mapa. Invitado podrá seleccionar hasta dos líneas y una cuenta gratuita hasta tres. La implementación actual selecciona una sola línea y limita micros dentro de ella. Se prepararán cambios de interfaz, composición del mapa, suscripciones y control de cupos en backend. El cupo de líneas Premium y cualquier ajuste de micros por línea siguen pendientes de definición. El alcance y las comprobaciones están en spec/fase-6.5/spec.md, plan.md y task.md.
