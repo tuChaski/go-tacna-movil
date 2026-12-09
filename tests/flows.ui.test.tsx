@@ -103,7 +103,7 @@ describe("flujo de pasajero", () => {
     );
     expect(screen.queryByText("Micro 01 seleccionado")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Seleccionar Línea 04" }),
+      screen.getByRole("button", { name: "Quitar Línea 04" }),
     ).toBeSelected();
   });
 });

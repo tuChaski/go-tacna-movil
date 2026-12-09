@@ -1,13 +1,12 @@
 import LocateFixed from "lucide-react-native/icons/locate-fixed";
 import MapPin from "lucide-react-native/icons/map-pin";
-import RouteIcon from "lucide-react-native/icons/route";
-import { SectionCard } from "../../../components/SectionCard";
 import BusFront from "lucide-react-native/icons/bus-front";
-import Scan from "lucide-react-native/icons/scan";
+import Bell from "lucide-react-native/icons/bell";
+import X from "lucide-react-native/icons/x";
 import { IconButton } from "../../../components/IconButton";
-import { View } from "react-native";
-import { colors, routeColor, radius, spacing } from "../../../theme";
-import { useEffect, useMemo, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { colors, radius, spacing } from "../../../theme";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { ScreenLayout } from "../../../components/ScreenLayout";
 import { ScreenStateView } from "../../../components/ScreenStateView";
@@ -15,12 +14,9 @@ import { AppText } from "../../../components/AppText";
 import { ActionButton } from "../../../components/ActionButton";
 import { BottomSheetCard } from "../../../components/BottomSheetCard";
 import type { Route, Coordinates } from "../../../types/geo";
-import {
-  passengerCatalogService,
-  type RouteCatalog,
-} from "../services/catalogService";
-import { RouteSelector, routeLabel } from "../components/RouteSelector";
-import { PassengerMapView } from "../components/PassengerMapView";
+import { loadLightCatalog, loadRouteDetail, type LightRoute } from "../services/lightCatalog";
+import { RouteSelector } from "../components/RouteSelector";
+import { PassengerMapView, clearPassengerMapCamera } from "../components/PassengerMapView";
 import {
   createPassengerFleet,
   type PassengerUnit,
@@ -40,6 +36,24 @@ import {
 
 import { ProximityAlert } from "../components/ProximityAlert";
 import { OccupancyInfo } from "../components/OccupancyInfo";
+import { useSession } from "../../auth/store/session";
+import { loadFavorites, useFavorites } from "../services/favorites";
+import { routeIdentity } from "../routeIdentity";
+import type { VisualLine } from "../../../utils/mapSeparation";
+
+let cachedRoutes: LightRoute[] = [];
+let cachedSelection: number[] = [];
+let cachedDetails: Record<number, Route> = {};
+export function clearPassengerLiveCache() {
+  cachedRoutes = [];
+  cachedSelection = [];
+  cachedDetails = {};
+  clearPassengerMapCamera();
+}
+useSession.subscribe((next, previous) => {
+  if (next.generation !== previous.generation || next.role !== previous.role)
+    clearPassengerLiveCache();
+});
 
 type FavoriteAction = (
   kind: "ruta_id" | "micro_id",
@@ -49,67 +63,102 @@ type FavoriteAction = (
 /** Consulta el catálogo al entrar y permite forzar revalidación. Solo la selección
  * activa monta una sala. La galería de ejemplos sigue aislada de esta pantalla. */
 export function PassengerLiveScreen({
+  premium,
+  initialRouteId,
   trackingAccess,
   favoriteAction,
   onBack,
   account,
   active,
 }: {
-  trackingAccess?: (
-    renderRoute: (premium: boolean) => React.ReactNode,
-  ) => React.ReactNode;
+  premium?: boolean;
+  initialRouteId?: number;
+  trackingAccess?: (renderRoute: (premium: boolean) => React.ReactNode) => React.ReactNode;
   favoriteAction?: FavoriteAction;
   onBack?: () => void;
   account?: React.ReactNode;
   active: boolean;
 }) {
-  const [catalog, setCatalog] = useState<RouteCatalog>();
-  const [message, setMessage] = useState("Cargando líneas…");
+  const [routes, setRoutes] = useState(cachedRoutes);
+  const role = useSession((state) => state.role);
+  const favoriteItems = useFavorites((state) => state.items);
+  useEffect(() => { if (role === "pasajero") void loadFavorites(); }, [role]);
+  const favoriteIds = useMemo(() => favoriteItems.flatMap((item) => item.ruta_id ? [item.ruta_id] : []), [favoriteItems]);
+  const [message, setMessage] = useState("");
   const [catalogStatus, setCatalogStatus] = useState<
     "loading" | "empty" | "error" | "ready"
-  >("loading");
-  const [attempt, setAttempt] = useState(0);
-  const [routeId, setRouteId] = useState<number>();
+  >(cachedRoutes.length ? "ready" : "loading");
+  const [selectedIds, setSelectedIds] = useState(() => initialRouteId && !cachedSelection.includes(initialRouteId)
+    ? [...cachedSelection.slice(-2), initialRouteId] : cachedSelection);
+  const visibleIds = useMemo(
+    () => premium || selectedIds.length <= 3 ? selectedIds : selectedIds.slice(0, 3),
+    [premium, selectedIds],
+  );
+  useEffect(() => { cachedSelection = visibleIds; }, [visibleIds]);
+  const [details, setDetails] = useState(cachedDetails);
+  const [otherUnits, setOtherUnits] = useState<Record<number, PassengerUnit[]>>({});
+  const [pendingUnitId, setPendingUnitId] = useState<number>();
+  const onFleet = useCallback((id: number, units: PassengerUnit[]) => {
+    setOtherUnits((current) => ({ ...current, [id]: units }));
+  }, []);
   // La consulta explícita sobrevive al diálogo del sistema. La flota y el ETA
   // siguen desmontándose mientras la pantalla pierde actividad.
   const location = usePassengerLocation();
   useEffect(() => {
     let active = true;
-    void passengerCatalogService
-      .load({ refresh: attempt > 0 })
+    void loadLightCatalog()
       .then((result) => {
         if (!active) return;
         if (result.ok) {
-          setCatalog(result.data);
-          setCatalogStatus(result.data.routes.length ? "ready" : "empty");
-          setMessage(
-            result.data.routes.length ? "" : "No hay líneas disponibles.",
-          );
+          cachedRoutes = result.data;
+          setRoutes(result.data);
+          setCatalogStatus(result.data.length ? "ready" : "empty");
+          setMessage(result.data.length ? "" : "No hay líneas disponibles.");
         } else {
-          setCatalogStatus("error");
+          if (!cachedRoutes.length) setCatalogStatus("error");
           setMessage(result.error.message);
         }
       });
     return () => {
       active = false;
     };
-  }, [attempt]);
-  const selected = catalog?.routes.find((route) => route.id === routeId);
-  function renderRoute(premium: boolean) {
-    return (
-      selected && (
-        <RouteTracking
-          key={selected.id}
-          premium={premium}
-          route={selected}
-          location={location}
-          favoriteAction={favoriteAction}
-        />
-      )
-    );
+  }, []);
+  useEffect(() => {
+    let current = true;
+    for (const id of visibleIds) {
+      if (details[id]) continue;
+      void loadRouteDetail(id).then((result) => {
+        if (!current) return;
+        if (!result.ok) { setMessage("No se pudo cargar el recorrido. Quita y vuelve a elegir la ruta."); return; }
+        cachedDetails = { ...cachedDetails, [id]: result.data };
+        setDetails(cachedDetails);
+      });
+    }
+    return () => { current = false; };
+  }, [visibleIds, details]);
+  const selected = [...visibleIds].reverse().map((id) => details[id]).find(Boolean);
+  const lines = useMemo<VisualLine[]>(() => visibleIds.flatMap((id) => details[id]?.trazado_ruta
+    ? [{ id, code: routeIdentity(details[id].nombre_ruta).code, color: routeIdentity(details[id].nombre_ruta).primary, coordinates: toMapCoordinates(details[id].trazado_ruta) }] : []), [visibleIds, details]);
+  const inactiveIds = visibleIds.filter((id) => id !== selected?.id && details[id]);
+  const backgroundUnits = inactiveIds.flatMap((id) => otherUnits[id] ?? []);
+  function activateUnit(id: number) {
+    const unit = backgroundUnits.find((item) => item.microId === id);
+    if (!unit) return;
+    const next = [...visibleIds.filter((routeId) => routeId !== unit.rutaId), unit.rutaId];
+    setSelectedIds(next);
+    setPendingUnitId(id);
+  }
+  function toggleRoute(id: number) {
+    if (!visibleIds.includes(id) && visibleIds.length >= (premium ? 6 : 3)) {
+      setMessage(`Puedes seleccionar hasta ${premium ? 6 : 3} rutas.`);
+      return;
+    }
+    const next = visibleIds.includes(id) ? visibleIds.filter((item) => item !== id) : [...visibleIds, id];
+    setSelectedIds(next);
+    setMessage("");
   }
   return (
-    <ScreenLayout onBack={onBack} headerAction={account} compact>
+    <ScreenLayout onBack={onBack} headerAction={account} compact scrollable={false}>
       <View style={{ gap: spacing.xs }}>
         <AppText variant="title" accessibilityRole="header">
           ¿A dónde vamos?
@@ -118,52 +167,50 @@ export function PassengerLiveScreen({
           Elige una línea y encuentra tu micro.
         </AppText>
       </View>
-      {catalogStatus !== "ready" && (
+      {catalogStatus !== "ready" && !routes.length && (
         <ScreenStateView
           status={catalogStatus}
           message={message}
-          onAction={() => setAttempt((value) => value + 1)}
+          onAction={() => { void loadLightCatalog().then((result) => { if (result.ok) { cachedRoutes = result.data; setRoutes(result.data); setCatalogStatus("ready"); } }); }}
         />
       )}
-      {catalog?.source === "cache" && (
-        <AppText variant="small" style={{ color: colors.muted }}>
-          Catálogo guardado · {new Date(catalog.fetchedAt).toLocaleString()}
-          {catalog.stale ? " · pendiente de actualizar" : ""}
-        </AppText>
-      )}
-      {catalog?.warning && (
-        <AppText variant="small">{catalog.warning.message}</AppText>
-      )}
-      {catalog && (
+      {!!message && routes.length > 0 && <AppText variant="small">{message}</AppText>}
+      {routes.length > 0 && (
         <RouteSelector
           compact
-          selectedId={selected?.id}
-          routes={catalog.routes.map((route) => ({
-            route,
-            label: routeLabel(route.nombre_ruta),
+          selectedIds={visibleIds}
+          favoriteIds={favoriteIds}
+          routes={routes.map((route) => ({
+            route: { id: route.id, nombre_ruta: route.nombre_corto },
+            label: route.nombre_corto,
             description: "",
           }))}
-          onSelect={(id) => {
-            if (id !== routeId) location.reset();
-            setRouteId(id);
-          }}
+          onSelect={toggleRoute}
         />
       )}
-      {active &&
-        selected &&
-        (trackingAccess ? trackingAccess(renderRoute) : renderRoute(false))}
+      {visibleIds.some((id) => !details[id]) && <AppText variant="small">Cargando recorrido…</AppText>}
+      {active && inactiveIds.map((id) => <FleetSubscription key={id} routeId={id} onUnits={onFleet} />)}
+      {active && selected && (trackingAccess
+        ? trackingAccess((isPremium) => <RouteTracking key={selected.id} premium={isPremium} route={selected} lines={lines} otherUnits={backgroundUnits} onOtherUnit={activateUnit} initialUnitId={pendingUnitId} location={location} favoriteAction={favoriteAction} />)
+        : <RouteTracking key={selected.id} premium={Boolean(premium)} route={selected} lines={lines}
+            otherUnits={backgroundUnits} onOtherUnit={activateUnit} initialUnitId={pendingUnitId}
+            location={location} favoriteAction={favoriteAction} />)}
       {active && !selected && (
-        <View style={{ borderRadius: radius.lg, overflow: "hidden" }}>
-          <PassengerMapView line={[]} units={[]} onSelect={() => {}} />
+        <View style={{ flex: 1, minHeight: 0, borderRadius: radius.lg, overflow: "hidden" }}>
+          <PassengerMapView fill line={[]} lines={lines} units={[]} onSelect={() => {}} />
         </View>
       )}
-      <ActionButton
-        variant="text"
-        title="Actualizar líneas"
-        onPress={() => setAttempt((value) => value + 1)}
-      />
     </ScreenLayout>
   );
+}
+
+function FleetSubscription({ routeId, onUnits }: { routeId: number; onUnits: (id: number, units: PassengerUnit[]) => void }) {
+  const session = useMemo(() => createPassengerFleet(routeId), [routeId]);
+  useEffect(() => session.start(), [session]);
+  const fleet = useStore(session.store);
+  useEffect(() => { onUnits(routeId, Object.values(fleet.units)); }, [fleet.units, routeId, onUnits]);
+  useEffect(() => () => onUnits(routeId, []), [routeId, onUnits]);
+  return null;
 }
 
 /** La lista accesible y los marcadores abren la misma ficha. El regreso desde
@@ -172,11 +219,19 @@ function RouteTracking({
   location,
   premium,
   route,
+  lines,
+  otherUnits,
+  onOtherUnit,
+  initialUnitId,
   favoriteAction,
 }: {
   location: ReturnType<typeof usePassengerLocation>;
   premium: boolean;
   route: Route;
+  lines: VisualLine[];
+  otherUnits: PassengerUnit[];
+  onOtherUnit: (id: number) => void;
+  initialUnitId?: number;
   favoriteAction?: FavoriteAction;
 }) {
   const session = useMemo(() => createPassengerFleet(route.id), [route.id]);
@@ -184,8 +239,13 @@ function RouteTracking({
   useEffect(() => session.start(), [session, attempt]);
   const fleet = useStore(session.store);
   const [expanded, setExpanded] = useState(false);
-  const [fitRequest, fit] = useState(0);
-  const [selectedId, select] = useState<number>();
+  const [alertOpen, setAlertOpen] = useState(false);
+  const showAlert = useCallback(() => setAlertOpen(true), []);
+  const [selectedId, select] = useState<number | undefined>(initialUnitId);
+  const onMapSelect = useCallback((id: number) => {
+    if (session.store.getState().units[id]) select(id);
+    else onOtherUnit(id);
+  }, [session, onOtherUnit]);
   const [filteredId, filterBy] = useState<number>();
   const [target, setTarget] = useState<{
     microId: number;
@@ -229,28 +289,35 @@ function RouteTracking({
     [session, selectedId, filteredId, target],
   );
   return (
-    <>
-      <View style={{ borderRadius: radius.lg, overflow: "hidden" }}>
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <View style={{ flex: 1, minHeight: 0, borderRadius: radius.lg, overflow: "hidden" }}>
         <PassengerMapView
-          fitRequest={fitRequest}
+          fill
           routeId={route.id}
           line={line}
-          units={units}
+          lines={lines}
+          units={[...units, ...otherUnits]}
+          selectedUnitId={selectedId}
           target={target && fleet.units[target.microId] ? target.point : point}
           location={point}
-          onSelect={select}
+          onSelect={onMapSelect}
         />
-        <View style={{ position: "absolute", right: 8, bottom: 12, gap: 6 }}>
-          {line.length > 1 && (
-            <IconButton
-              label="Ver recorrido completo"
-              icon={Scan}
-              onPress={() => {
-                setTarget(undefined);
-                fit((n) => n + 1);
-              }}
-            />
-          )}
+        <View style={{ position: "absolute", top: 8, left: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 7 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ width: 6, height: 24, borderRadius: 3, backgroundColor: routeIdentity(route.nombre_ruta).primary }} />
+              <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>{route.nombre_ruta}</AppText>
+            </View>
+          </View>
+          {favoriteAction?.("ruta_id", route.id)}
+        </View>
+        <View style={{ position: "absolute", right: 8, bottom: 52, gap: 6 }}>
+          <IconButton
+            label={`Ver unidades · ${units.length}`}
+            icon={BusFront}
+            onPress={() => setExpanded(true)}
+          />
+          {premium && <IconButton label="Alerta de cercanía" icon={Bell} onPress={() => setAlertOpen(true)} />}
           <IconButton
             label="Usar mi ubicación para estimar la llegada"
             icon={LocateFixed}
@@ -261,12 +328,19 @@ function RouteTracking({
             }}
           />
         </View>
+        {!!location.notice && <View style={{ position: "absolute", left: 8, right: 70, bottom: 72, backgroundColor: colors.surface, borderRadius: radius.md, padding: 8 }}>
+          <AppText variant="small">{location.notice}</AppText>
+        </View>}
+        {premium && <View style={{ position: "absolute", left: 8, right: 66, top: 62, maxHeight: "75%", display: alertOpen ? "flex" : "none", borderRadius: radius.md, backgroundColor: colors.surface, padding: 12 }}>
+          <View style={{ alignItems: "flex-end" }}><IconButton label="Cerrar alerta" icon={X} onPress={() => setAlertOpen(false)} /></View>
+          <ScrollView><ProximityAlert key={JSON.stringify(location.reference)} units={fleet.units} reference={location.reference} onLocate={location.locate} busy={location.busy} onArrived={showAlert} /></ScrollView>
+        </View>}
       </View>
-      <SectionCard
-        title={route.nombre_ruta}
-        icon={RouteIcon}
-        accent={routeColor(route.id)}
-      >
+      <BottomSheetCard visible={expanded} title={route.nombre_ruta} onClose={() => setExpanded(false)}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ width: 24, height: 8, borderRadius: 4, backgroundColor: routeIdentity(route.nombre_ruta).primary }} />
+          <AppText variant="small">Ruta {routeIdentity(route.nombre_ruta).code} · referencia visual</AppText>
+        </View>
         {filteredId !== undefined && (
           <>
             <AppText>Filtro activo · Micro {filteredId}</AppText>
@@ -276,14 +350,6 @@ function RouteTracking({
               onPress={() => filterBy(undefined)}
             />
           </>
-        )}
-        {fleet.phase === "ready" && (
-          <ActionButton
-            variant="secondary"
-            title={`${expanded ? "Ocultar unidades" : "Ver unidades"} · ${units.length}`}
-            icon={BusFront}
-            onPress={() => setExpanded(!expanded)}
-          />
         )}
         {!line.length && (
           <AppText>Esta línea aún no tiene un trazado publicado.</AppText>
@@ -303,8 +369,7 @@ function RouteTracking({
         {fleet.phase === "ready" && !units.length && (
           <AppText>Esta línea no tiene micros reportados.</AppText>
         )}
-        {expanded &&
-          units.map((item) => (
+        {units.map((item) => (
             <ActionButton
               key={item.microId}
               variant="outline"
@@ -312,20 +377,7 @@ function RouteTracking({
               onPress={() => select(item.microId)}
             />
           ))}
-        {favoriteAction?.("ruta_id", route.id)}
-      </SectionCard>
-      {/* La flota precede a las opciones complementarias: encontrar una unidad
-            sigue siendo la tarea principal también para una cuenta Premium. */}
-      {premium && (
-        <ProximityAlert
-          key={JSON.stringify(location.reference)}
-          units={fleet.units}
-          reference={location.reference}
-          onLocate={location.locate}
-          busy={location.busy}
-        />
-      )}
-      {!!location.notice && <AppText>{location.notice}</AppText>}
+      </BottomSheetCard>
       {unit && (
         <UnitDetail
           key={unit.microId}
@@ -351,7 +403,7 @@ function RouteTracking({
           }}
         />
       )}
-    </>
+    </View>
   );
 }
 

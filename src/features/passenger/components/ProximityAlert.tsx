@@ -15,11 +15,13 @@ export function ProximityAlert({
   reference,
   onLocate,
   busy,
+  onArrived,
 }: {
   units: Record<number, PassengerUnit>;
   reference?: Coordinates;
   onLocate: () => void;
   busy: boolean;
+  onArrived?: () => void;
 }) {
   const [radius, setRadius] = useState<number>();
   const [arrived, setArrived] = useState<number>();
@@ -52,6 +54,9 @@ export function ProximityAlert({
       player.play();
     }
   }, [arrived, player, audio.isLoaded]);
+  useEffect(() => {
+    if (arrived !== undefined) onArrived?.();
+  }, [arrived, onArrived]);
   function reset() {
     player.pause();
     void player.seekTo(0).catch(() => {});

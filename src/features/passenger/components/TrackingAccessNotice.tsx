@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { AppText } from "../../../components/AppText";
 import { roleRequest } from "../../auth/store/session";
 import { isRecord } from "../../../utils/validation";
 
@@ -16,7 +15,6 @@ export function TrackingAccessNotice({
   children?: (premium: boolean) => React.ReactNode;
 }) {
   const [premium, setPremium] = useState(false);
-  const [message, setMessage] = useState("Consultando tu plan…");
   useEffect(() => {
     if (guest) return;
     let active = true;
@@ -33,13 +31,6 @@ export function TrackingAccessNotice({
       );
       if (!active) return;
       setPremium(result.ok && result.data.data.data.plan === "premium");
-      setMessage(
-        !result.ok
-          ? "No se pudo confirmar tu plan."
-          : result.data.data.data.plan === "premium"
-            ? "Plan Premium · Seguimiento de todos los micros activos."
-            : "Plan gratuito · Hasta dos micros por línea.",
-      );
       timer = setTimeout(refresh, 15000);
     }
     void refresh();
@@ -48,14 +39,5 @@ export function TrackingAccessNotice({
       clearTimeout(timer);
     };
   }, [guest]);
-  return (
-    <>
-      <AppText variant="small">
-        {guest
-          ? "Como invitado puedes seguir hasta dos micros por línea."
-          : message}
-      </AppText>
-      {children?.(!guest && premium)}
-    </>
-  );
+  return <>{children?.(!guest && premium)}</>;
 }

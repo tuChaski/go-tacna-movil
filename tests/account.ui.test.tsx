@@ -5,6 +5,7 @@ jest.mock("../src/features/auth/store/session", () => ({
   useSession: jest.fn(),
   loadAccount: jest.fn(),
   endSession: jest.fn(),
+  getCachedProfile: jest.fn(() => undefined),
 }));
 const props = { onBack: jest.fn(), onLogin: jest.fn(), onRegister: jest.fn() };
 test("el invitado puede acceder y explorar sin consultar datos privados", async () => {
@@ -87,4 +88,23 @@ test("descarta el perfil anterior al salir y entrar con otra cuenta", async () =
   await act(() => complete(profile("Ana")));
   expect(screen.queryByText("Ana")).toBeNull();
   expect(screen.getByText("Luis")).toBeTruthy();
+});
+
+test("Mi cuenta muestra solo identidad y acciones, sin datos personales", async () => {
+  jest.mocked(useSession).mockReturnValue({ role: "pasajero", name: "Ana", busy: false, notice: "" } as never);
+  jest.mocked(loadAccount).mockResolvedValue({ ok: true, data: { data: { success: true, data: {
+    nombre: "Ana", apellido: "Quispe", rol: "pasajero", activo: true,
+    correo: "ana@example.test", telefono: "999123456", dni: "12345678",
+  } } } } as never);
+  const onLogout = jest.fn();
+  await render(<AccountScreen {...props} onEdit={jest.fn()} onPassword={jest.fn()} onLogout={onLogout} />);
+  expect(await screen.findByText("Ana Quispe")).toBeTruthy();
+  expect(screen.getByText("Pasajero")).toBeTruthy();
+  expect(screen.queryByText("ana@example.test")).toBeNull();
+  expect(screen.queryByText("999123456")).toBeNull();
+  expect(screen.queryByText(/12345678/)).toBeNull();
+  expect(screen.getByText("Editar perfil")).toBeTruthy();
+  expect(screen.getByText("Cambiar contraseña")).toBeTruthy();
+  fireEvent.press(screen.getByText("Cerrar sesión"));
+  expect(onLogout).toHaveBeenCalledTimes(1);
 });
