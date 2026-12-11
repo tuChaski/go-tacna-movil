@@ -19,7 +19,13 @@ jest.mock("expo-router", () => ({
   useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
 }));
-beforeEach(() => clearPassengerLiveCache());
+beforeEach(() => {
+  clearPassengerLiveCache();
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({granted:false} as never);
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({granted:false} as never);
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null);
+  jest.mocked(Location.watchPositionAsync).mockResolvedValue({remove:jest.fn()} as never);
+});
 jest.mock("../src/features/passenger/components/FavoriteControl", () => ({
   FavoriteControl: () => null,
 }));
@@ -33,7 +39,10 @@ jest.mock("../src/features/passenger/services/lightCatalog", () => ({
 }));
 jest.mock("expo-location", () => ({
   Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(),
+  watchPositionAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
 }));
@@ -97,26 +106,28 @@ test("la línea sigue siendo consultable sin geometría, paraderos ni GPS", asyn
   await fireEvent.press(
     screen.getByRole("button", { name: "Micro 7 · moviendo" }),
   );
-  expect(screen.getByText("Llegada aproximada · No disponible")).toBeTruthy();
+  expect(screen.getByText("Llegada no disponible")).toBeTruthy();
   await fireEvent.press(
-    screen.getByRole("button", { name: "Ver ubicación del micro" }),
+    screen.getByRole("button", { name: "Cerrar ficha del micro" }),
   );
+  await fireEvent.press(screen.getByRole("button", { name: "Ver unidades · 1" }));
   await fireEvent.press(
     screen.getByRole("button", { name: "Micro 7 · moviendo" }),
   );
   await act(() => stopped?.({ microId: 7 }));
+  await fireEvent.press(screen.getByRole("button", { name: "Ver unidades · 0" }));
   expect(
     screen.getByText("Esta línea no tiene micros reportados."),
   ).toBeTruthy();
   expect(
-    screen.queryByRole("button", { name: "Ver ubicación del micro" }),
+    screen.queryByRole("button", { name: "Cerrar ficha del micro" }),
   ).toBeNull();
   await act(() => snapshot?.(activeFleet));
   expect(
     screen.getByRole("button", { name: "Micro 7 · moviendo" }),
   ).toBeTruthy();
   expect(
-    screen.queryByRole("button", { name: "Ver ubicación del micro" }),
+    screen.queryByRole("button", { name: "Cerrar ficha del micro" }),
   ).toBeNull();
   await view.rerender(<PassengerLiveScreen active={false} onBack={onBack} />);
   expect(release).toHaveBeenCalledTimes(1);
@@ -188,7 +199,7 @@ async function openFleet(screenElement = <PassengerLiveScreen active />) {
     fireEvent.press(screen.getByRole("button", { name }));
   async function filterFirst() {
     await act(() => map().onSelect(7));
-    await press("Seguir el micro 7");
+    await press("Seguir este micro");
   }
   return {
     view,
@@ -210,7 +221,7 @@ test("mapa, contador y lista comparten el filtro y recuperan las posiciones más
   const { first, second, emit, map, press } = await openFleet();
   await press("Ver unidades · 2");
   await press("Micro 7 · moviendo");
-  await press("Seguir el micro 7");
+  await press("Seguir este micro");
   expect(map().units.map((u) => u.microId)).toEqual([7]);
   expect(screen.queryByText("Micro 8 · moviendo")).toBeNull();
   expect(screen.getByRole("button", { name: "Ver unidades · 1" })).toBeTruthy();
@@ -225,9 +236,11 @@ test("mapa, contador y lista comparten el filtro y recuperan las posiciones más
     lastSeen: second.lastSeen + 5000,
   });
   expect(map().units.map((u) => u.lat)).toEqual([-18.01]);
+  await press("Ver unidades · 1");
   await press("Micro 7 · moviendo");
-  await press("Ver ubicación del micro");
   expect(map().target?.latitude).toBe(-18.01);
+  await press("Cerrar ficha del micro");
+  await press("Ver unidades · 1");
   expect(screen.getByText("Filtro activo · Micro 7")).toBeTruthy();
   await press("Ver todos los micros");
   expect(map().units.map((u) => u.lat)).toEqual([-18.01, -18.02]);
@@ -269,7 +282,11 @@ test("la referencia pendiente sobrevive al diálogo del sistema y centra la cám
   await act(async () =>
     finish({ coords: { latitude: -18.013, longitude: -70.24 } }),
   );
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
+    timestamp: Date.now(), coords: { latitude: -18.013, longitude: -70.24, accuracy: 20 },
+  } as never);
   await view.rerender(<PassengerLiveScreen active />);
+  await waitFor(() => expect(map().location).toEqual({ latitude: -18.013, longitude: -70.24 }));
   expect(map().location).toEqual({ latitude: -18.013, longitude: -70.24 });
   expect(map().target).toEqual(map().location);
   await fireEvent.press(screen.getByLabelText("Seleccionar Ruta 17"));
@@ -283,7 +300,7 @@ test("la ficha retira la llegada confirmada cuando la señal envejece", async ()
     .mockResolvedValueOnce({ granted: true } as never);
   jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
   jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
-    coords: { latitude: -18.013, longitude: -70.24 },
+    timestamp: Date.now(), coords: { latitude: -18.013, longitude: -70.24, accuracy: 20 },
   } as never);
   jest.mocked(socketClient.requestEta).mockResolvedValueOnce({
     ok: true, data: { microId: first.microId, etaSeconds: 110, estimated: true },
@@ -292,15 +309,15 @@ test("la ficha retira la llegada confirmada cuando la señal envejece", async ()
   await locate();
   expect(screen.getByText(/Permiso de ubicación denegado/)).toBeTruthy();
   await act(() => map().onSelect(first.microId));
-  expect(screen.getByText("Llegada aproximada · No disponible")).toBeTruthy();
+  expect(screen.getByText("Llegada no disponible")).toBeTruthy();
   expect(socketClient.requestEta).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole("button", { name: "Cerrar ficha" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Cerrar ficha del micro" }));
   await locate();
   await act(() => map().onSelect(first.microId));
-  expect(await screen.findByText("Llegada aproximada · 2 min")).toBeTruthy();
+  expect(await screen.findByText("Llega en 2 min")).toBeTruthy();
   await snapshot([{ ...first, lastSeen: Date.now() - 120000 }]);
-  expect(screen.getByText(/Señal antigua/)).toBeTruthy();
-  expect(screen.getByText("Llegada aproximada · No disponible")).toBeTruthy();
+  expect(screen.getByText(/Ubicación no reciente/)).toBeTruthy();
+  expect(screen.getByText("Llegada no disponible")).toBeTruthy();
   expect(socketClient.requestEta).toHaveBeenCalledTimes(1);
 });
 
@@ -312,7 +329,7 @@ test("perder Premium y cambiar de línea descartan la activación de cercanía",
   jest
     .mocked(Location.getCurrentPositionAsync)
     .mockResolvedValue({
-      coords: { latitude: -18.013, longitude: -70.24 },
+      timestamp: Date.now(), coords: { latitude: -18.013, longitude: -70.24, accuracy: 20 },
     } as never);
   const screenFor = (premium: boolean) => (
     <PassengerLiveScreen
@@ -360,7 +377,7 @@ test("la señal antigua y la reconexión conservan el filtro hasta confirmar una
   await act(() => map().onSelect(7));
   await emit("micro:stopped", { microId: 7 });
   expect(map().units.map((u) => u.microId)).toEqual([8]);
-  expect(screen.queryByText("Ver ubicación del micro")).toBeNull();
+  expect(screen.queryByText("Cerrar ficha del micro")).toBeNull();
   await snapshot([first]);
   await filterFirst();
   await emit("micro:stopped", { microId: 7 });
@@ -386,11 +403,11 @@ test("pasar de tres micros a dos retira la ficha y rechaza posiciones fuera de l
   const third = { ...first, microId: 9 };
   await snapshot([first, second, third]);
   await act(() => map().onSelect(9));
-  expect(screen.getByText("Micro 9")).toBeTruthy();
+  expect(screen.getByText(/Ruta L · Micro 9/)).toBeTruthy();
   await snapshot([first, second]);
   await emit("micro:position", { ...third, lastSeen: third.lastSeen + 100 });
   expect(map().units.map((unit) => unit.microId)).toEqual([7, 8]);
-  expect(screen.queryByText("Micro 9")).toBeNull();
+  expect(screen.queryByText(/Ruta L · Micro 9/)).toBeNull();
   expect(screen.getByRole("button", { name: "Ver unidades · 2" })).toBeTruthy();
 });
 
