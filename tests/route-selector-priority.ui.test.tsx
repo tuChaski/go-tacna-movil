@@ -32,3 +32,10 @@ test("la lista compacta mantiene seleccionadas y favoritas arriba sin duplicados
   const labels = screen.getAllByRole("button").map((item) => item.props.accessibilityLabel as string).filter((value) => /^(Seleccionar|Quitar) Ruta/.test(value));
   expect(labels).toEqual(["Quitar Ruta 2, favorita", "Seleccionar Ruta 3, favorita", "Seleccionar Ruta 1"]);
 });
+
+test("el panel compacto conserva todas las rutas disponibles", async () => {
+  const all = [1, 2, 3, 4, 5].map((id) => ({ route: { id, nombre_ruta: `Ruta ${id}` },
+    label: `Ruta ${id}`, description: "" }));
+  await render(<RouteSelector panel searchText="" routes={all} selectedIds={[]} onSelect={() => {}} />);
+  expect(screen.getAllByRole("button").filter((item) => /Seleccionar Ruta/.test(item.props.accessibilityLabel ?? ""))).toHaveLength(5);
+});

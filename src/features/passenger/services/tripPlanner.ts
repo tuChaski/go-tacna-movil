@@ -18,7 +18,9 @@ export interface TripAlternative {
   distancia_micro_m: number;
   tiempo_viaje_min: null;
   segmento: { type: "LineString"; coordinates: [number, number][] };
-  precision: { caminata: "linea_recta_aproximada"; abordaje: "punto_sugerido_no_paradero"; sentido: "solo_trazado_registrado"; tiempo: "no_disponible" };
+  caminata_origen?: { type: "LineString"; coordinates: [number, number][] };
+  caminata_destino?: { type: "LineString"; coordinates: [number, number][] };
+  precision: { caminata: "linea_recta_aproximada" | "ruta_peatonal"; abordaje: "punto_sugerido_no_paradero"; sentido: "solo_trazado_registrado"; tiempo: "no_disponible" };
   clasificacion: "recomendada" | "menos_caminata" | "otra";
   micros_reportando: number;
 }
@@ -38,6 +40,11 @@ const isPoint = (value: unknown): value is Coordinates =>
   isRecord(value) && typeof value.lat === "number" && Number.isFinite(value.lat) &&
   typeof value.lng === "number" && Number.isFinite(value.lng);
 
+const isGeometry = (value: unknown) => isRecord(value) && value.type === "LineString" &&
+  Array.isArray(value.coordinates) && value.coordinates.length >= 2 &&
+  value.coordinates.every((point: unknown) => Array.isArray(point) && point.length === 2 &&
+    point.every((coordinate: unknown) => typeof coordinate === "number" && Number.isFinite(coordinate)));
+
 const isAlternative = (value: unknown): value is TripAlternative =>
   isRecord(value) && Number.isSafeInteger(value.ruta_id) && typeof value.nombre_ruta === "string" &&
   typeof value.codigo_ruta === "string" && isRecord(value.colores) &&
@@ -52,7 +59,8 @@ const isAlternative = (value: unknown): value is TripAlternative =>
   isRecord(value.segmento) && value.segmento.type === "LineString" &&
   Array.isArray(value.segmento.coordinates) && value.segmento.coordinates.length >= 2 &&
   value.segmento.coordinates.every((point: unknown) => Array.isArray(point) && point.length === 2 && point.every((coordinate: unknown) => typeof coordinate === "number" && Number.isFinite(coordinate))) &&
-  isRecord(value.precision) && value.precision.caminata === "linea_recta_aproximada" &&
+  isRecord(value.precision) && ["linea_recta_aproximada", "ruta_peatonal"].includes(String(value.precision.caminata)) &&
+  (value.precision.caminata !== "ruta_peatonal" || (isGeometry(value.caminata_origen) && isGeometry(value.caminata_destino))) &&
   value.precision.abordaje === "punto_sugerido_no_paradero" &&
   value.precision.sentido === "solo_trazado_registrado" && value.precision.tiempo === "no_disponible" &&
   ["recomendada", "menos_caminata", "otra"].includes(String(value.clasificacion)) &&

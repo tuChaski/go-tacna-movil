@@ -48,8 +48,8 @@ test("el registro conserva sus validaciones y envía los campos que requiere Cor
   for (const [label, value] of [
     ["Nombre", "Ana"],
     ["Apellido", "Prueba"],
-    ["Teléfono", "000000000"],
-    ["DNI", "TEST-01"],
+    ["Número de celular", "912345678"],
+    ["DNI", "01234567"],
     ["Correo electrónico", "ana@example.test"],
     ["Contraseña", "Ejemplo123"],
     ["Confirmar contraseña", "Ejemplo123"],
@@ -60,9 +60,22 @@ test("el registro conserva sus validaciones y envía los campos que requiere Cor
   expect(enter).toHaveBeenCalledWith("register", {
     nombre: "Ana",
     apellido: "Prueba",
-    dni: "TEST-01",
-    telefono: "000000000",
+    dni: "01234567",
+    telefono: "912345678",
     correo: "ana@example.test",
     password: "Ejemplo123",
   });
+});
+
+test("el registro limita DNI y celular y rechaza formatos inválidos", async () => {
+  jest.mocked(enter).mockClear();
+  await render(<Register />);
+  await fireEvent.changeText(screen.getByLabelText("DNI"), "12A3456789");
+  expect(screen.getByLabelText("DNI")).toHaveDisplayValue("12345678");
+  await fireEvent.changeText(screen.getByLabelText("Número de celular"), "812345678");
+  await fireEvent.press(screen.getByRole("button", { name: "Crear cuenta" }));
+  expect(screen.getByText("Celular: nueve dígitos, empieza en 9.")).toBeTruthy();
+  expect(enter).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("DNI")).toHaveProp("keyboardType", "number-pad");
+  expect(screen.getByLabelText("Número de celular")).toHaveProp("maxLength", 9);
 });

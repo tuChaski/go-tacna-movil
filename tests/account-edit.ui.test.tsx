@@ -37,3 +37,12 @@ test("la contraseña nueva debe coincidir y cierra la vista tras guardarse", asy
   }));
   expect(router.replace).toHaveBeenCalledWith("/login");
 });
+
+test("editar perfil rechaza un celular que no comienza en 9", async () => {
+  jest.mocked(updateOwnProfile).mockClear();
+  await render(<EditProfile />);
+  await fireEvent.changeText(screen.getByLabelText("Número de celular"), "812345678");
+  await fireEvent.press(screen.getByRole("button", { name: "Guardar cambios" }));
+  expect(screen.getByText("Celular: nueve dígitos, empieza en 9.")).toBeTruthy();
+  expect(updateOwnProfile).not.toHaveBeenCalled();
+});

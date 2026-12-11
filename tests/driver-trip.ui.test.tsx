@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, act } from "@testing-library/react-native";
+import { fireEvent, render, screen, act, waitFor } from "@testing-library/react-native";
 import { Alert, AppState } from "react-native";
 import { LiveTripControls } from "../src/features/driver/components/LiveTripControls";
 import { changeTrip, sendPosition } from "../src/features/driver/services/trip";
@@ -25,6 +25,7 @@ const success = {
 beforeEach(() => {
   jest.clearAllMocks();
   AppState.currentState = "active";
+  jest.mocked(watchDriverLocation).mockResolvedValue({ remove: jest.fn() });
 });
 
 test("un cierre sin red mantiene el GPS pausado y permite confirmar después", async () => {
@@ -76,14 +77,13 @@ test("confirma inicio, descarta muestras tras finalizar y libera el GPS", async 
     );
     await fireEvent.press(screen.getByText("Iniciar recorrido"));
     expect(changeTrip).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(watchDriverLocation).toHaveBeenCalled());
     const sample = jest.mocked(watchDriverLocation).mock.calls[0][0];
     const point = { latitud: -18.083772, longitud: -70.264333, velocidad: 0 };
     await act(async () => sample(point));
     expect(sendPosition).toHaveBeenCalledWith(point);
-    expect(screen.getByText("GPS en escucha")).toBeTruthy();
-    expect(
-      screen.getByText("Último envío confirmado por el servidor"),
-    ).toBeTruthy();
+    expect(screen.getByText("GPS activo")).toBeTruthy();
+    expect(screen.getByText("Transmitiendo")).toBeTruthy();
     jest
       .mocked(sendPosition)
       .mockResolvedValueOnce({
@@ -91,7 +91,7 @@ test("confirma inicio, descarta muestras tras finalizar y libera el GPS", async 
         error: { code: "NETWORK", message: "Sin red" },
       });
     await act(async () => sample(point));
-    expect(screen.getByText("Último envío sin confirmar")).toBeTruthy();
+    expect(screen.getByText("Sin transmisión")).toBeTruthy();
     await fireEvent.press(screen.getByText("Finalizar recorrido"));
     await act(async () => dialog.mock.calls[0][2]?.[1]?.onPress?.());
     expect(changeTrip).toHaveBeenLastCalledWith(false);

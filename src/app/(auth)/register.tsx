@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/Checkbox";
 import { TextField } from "@/components/TextField";
 import { AppText } from "@/components/AppText";
 import { colors } from "@/theme";
+import { cleanDni, cleanMobile, validDni, validMobile } from "@/features/auth/services/peruvianContact";
 import { enter, useSession } from "@/features/auth/store/session";
 type Errors = {
   surname?: string;
@@ -35,8 +36,8 @@ export default function Register() {
   const onSubmit = () => {
     const e: Errors = {};
     if (!surname.trim()) e.surname = "Ingresa tu apellido.";
-    if (!dni.trim()) e.dni = "Ingresa tu DNI.";
-    if (!phone.trim()) e.phone = "Ingresa tu teléfono.";
+    if (!validDni(dni)) e.dni = "DNI: ocho dígitos numéricos.";
+    if (!validMobile(phone)) e.phone = "Celular: nueve dígitos, empieza en 9.";
     if (!name.trim()) e.name = "Ingresa tu nombre.";
     if (!EMAIL_REGEX.test(email.trim()))
       e.email = "Ingresa un correo válido, por ejemplo nombre@correo.com.";
@@ -82,17 +83,19 @@ export default function Register() {
       />
       <TextField
         label="DNI"
-        maxLength={20}
+        maxLength={8}
+        keyboardType="number-pad"
         value={dni}
-        onChangeText={setDni}
+        onChangeText={(value) => setDni(cleanDni(value))}
         error={errors.dni}
       />
       <TextField
-        label="Teléfono"
-        keyboardType="phone-pad"
-        maxLength={30}
+        label="Número de celular"
+        prefix="+51"
+        keyboardType="number-pad"
+        maxLength={9}
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={(value) => setPhone(cleanMobile(value))}
         error={errors.phone}
       />
       <TextField
