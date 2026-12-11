@@ -1,38 +1,31 @@
 import { driverRequest } from "../../auth/store/session";
 import { isRecord } from "../../../utils/validation";
+import { isGeoJsonLineString, type Route } from "../../../types/geo";
 
-interface DriverProfile {
+export interface DriverProfile {
   empresa: { razon_social: string };
   micro_actual?: {
+    id: number;
     placa: string;
     estado: string;
-    ruta?: { nombre_ruta: string; activo: boolean } | null;
+    ruta_id: number;
+    ruta?: Pick<Route, "id" | "nombre_ruta" | "activo" | "trazado_ruta"> | null;
   } | null;
 }
 
-/** Core omite micro_actual y ruta cuando falta la relación correspondiente.
- * Una respuesta mal formada debe mostrar un error y permitir reintentar. */
-export function isDriverProfile(
-  value: unknown,
-): value is { success: true; data: DriverProfile } {
-  if (!isRecord(value) || value.success !== true || !isRecord(value.data))
-    return false;
+/** El mapa utiliza solo la asignación confirmada por Core. */
+export function isDriverProfile(value: unknown): value is { success: true; data: DriverProfile } {
+  if (!isRecord(value) || value.success !== true || !isRecord(value.data)) return false;
   const { empresa, micro_actual: micro } = value.data;
-  if (!isRecord(empresa) || typeof empresa.razon_social !== "string")
-    return false;
+  if (!isRecord(empresa) || typeof empresa.razon_social !== "string") return false;
   if (micro == null) return true;
-  if (
-    !isRecord(micro) ||
-    typeof micro.placa !== "string" ||
-    typeof micro.estado !== "string"
-  )
-    return false;
-  return (
-    micro.ruta == null ||
-    (isRecord(micro.ruta) &&
-      typeof micro.ruta.nombre_ruta === "string" &&
-      typeof micro.ruta.activo === "boolean")
-  );
+  if (!isRecord(micro) || !Number.isSafeInteger(micro.id) || !Number.isSafeInteger(micro.ruta_id)
+    || typeof micro.placa !== "string" || typeof micro.estado !== "string") return false;
+  if (micro.ruta == null) return true;
+  const ruta = micro.ruta;
+  return isRecord(ruta) && ruta.id === micro.ruta_id &&
+    typeof ruta.nombre_ruta === "string" && typeof ruta.activo === "boolean" &&
+    (ruta.trazado_ruta == null || isGeoJsonLineString(ruta.trazado_ruta));
 }
 
 export function getDriverProfile() {

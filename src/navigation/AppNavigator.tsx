@@ -42,6 +42,7 @@ export function AppNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === "conductor"}>
         <Stack.Screen name="driver" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="driver-profile" />
         <Stack.Screen name="driver-whatsapp" />
       </Stack.Protected>
       <Stack.Protected guard={__DEV__}>

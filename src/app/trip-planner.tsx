@@ -1,6 +1,6 @@
-import { useIsFocused } from "expo-router";
 import * as Location from "expo-location";
-import { useEffect, useRef, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { AppText } from "../components/AppText";
 import { AppIcon } from "../components/AppIcon";
@@ -16,6 +16,7 @@ import { PassengerChrome } from "../features/passenger/components/PassengerChrom
 import { AccountActions } from "../features/auth/components/AccountActions";
 import { routeLabel, searchTrip, type TripAlternative, type TripSearchResult } from "../features/passenger/services/tripPlanner";
 import { searchPlaces, type PlaceSuggestion } from "../features/passenger/services/placeSearch";
+import { usePassengerLocation } from "../features/passenger/hooks/usePassengerLocation";
 import { createPassengerFleet, type PassengerUnit } from "../store/passengerFleet";
 
 type Field = "origin" | "destination";
@@ -32,7 +33,7 @@ export default function TripPlannerScreen() {
   const [picking, setPicking] = useState<Field>();
   const [result, setResult] = useState<TripSearchResult>();
   const [selectedId, setSelectedId] = useState<number>();
-  const [message, setMessage] = useState("Elige desde dónde sales y a dónde quieres llegar.");
+  const [message, setMessage] = useState("");
   const [dirty, setDirty] = useState(true);
   const [busy, setBusy] = useState(false);
   const [activeInput, setActiveInput] = useState<Field>();
@@ -45,6 +46,20 @@ export default function TripPlannerScreen() {
   const placeLookup = useRef(0);
   const tripLookup = useRef(0);
   const focused = useIsFocused();
+  const pendingOrigin = useRef(false);
+  const handleLocation = useCallback((point: Coordinates) => {
+    setUserReference((previous) => previous && previous.lat.toFixed(2) === point.lat.toFixed(2) &&
+      previous.lng.toFixed(2) === point.lng.toFixed(2) ? previous : point);
+    if (!pendingOrigin.current) return;
+    pendingOrigin.current = false;
+    setOrigin(point);
+    setOriginText("Mi ubicación actual");
+    setPicking(undefined);
+    setActiveInput(undefined);
+    setSuggestions([]);
+    setMessage("");
+  }, []);
+  const location = usePassengerLocation(focused, handleLocation);
   const { fontScale, height: windowHeight } = useWindowDimensions();
   // El listado crece con el tamaño de texto del sistema, sin pasar del 30 % de la pantalla.
   const listMaxHeight = Math.min(160 * Math.max(1, fontScale), windowHeight * 0.3);
@@ -65,7 +80,7 @@ export default function TripPlannerScreen() {
           setSuggestions([]); setSuggestionsError(true);
         })
         .finally(() => { if (!controller.signal.aborted) setSuggestionsBusy(false); });
-    }, 650);
+    }, 275);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [activeInput, activeQuery, userReference]);
   useEffect(() => {
@@ -83,6 +98,7 @@ export default function TripPlannerScreen() {
     if (!field) return;
     clearResult();
     setPicking(undefined);
+    pendingOrigin.current = false;
     const ticket = placeLookup.current;
     Keyboard.dismiss();
     setSuggestionsBusy(false);
@@ -105,28 +121,16 @@ export default function TripPlannerScreen() {
     })();
   }
 
-  async function locate() {
-    setBusy(true);
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) { setMessage("Puedes elegir el origen en el mapa sin activar la ubicación."); return; }
-      if (!await Location.hasServicesEnabledAsync()) { setMessage("Activa la ubicación o elige el origen en el mapa."); return; }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      clearResult();
-      setUserReference({ lat: position.coords.latitude, lng: position.coords.longitude });
-      setOrigin({ lat: position.coords.latitude, lng: position.coords.longitude });
-      setOriginText("Mi ubicación actual");
-      setSuggestionsBusy(false);
-    setActiveInput(undefined);
-      setPicking(undefined);
-      setSuggestions([]);
-      setMessage("");
-    } catch { setMessage("No pudimos obtener tu ubicación. Puedes elegir un punto en el mapa."); }
-    finally { setBusy(false); }
+  function locate() {
+    clearResult();
+    pendingOrigin.current = true;
+    if (location.reference) handleLocation(location.reference);
+    else void location.locate();
   }
 
   function chooseSuggestion(field: Field, place: PlaceSuggestion) {
     clearResult();
+    pendingOrigin.current = false;
     setPicking(undefined);
     if (field === "origin") { setOrigin(place.point); setOriginText(place.title); }
     else { setDestination(place.point); setDestinationText(place.title); }
@@ -173,7 +177,7 @@ export default function TripPlannerScreen() {
 
   return <PassengerChrome active="plan" account={<AccountActions compact />}>
     <View style={{ flex: 1, minHeight: 0 }}>
-      <TripPlannerMap fill origin={origin} destination={destination} alternative={chosen} picking={picking} onPick={pick}
+      <TripPlannerMap fill userLocation={location.reference} userAccuracy={location.accuracy} origin={origin} destination={destination} alternative={chosen} picking={picking} onPick={pick}
         units={fleet && fleet.routeId === chosenRouteId ? fleet.units : []} />
       <View style={{ position: "absolute", top: spacing.compact, left: spacing.md, right: spacing.md,
         backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.md,
@@ -192,7 +196,7 @@ export default function TripPlannerScreen() {
               selection={activeInput === "origin" ? undefined : { start: 0, end: 0 }}
               placeholderTextColor={colors.muted} style={{ minHeight: 40, color: colors.text, fontSize: 16, fontWeight: "600" }} />
           </View>
-          <IconButton label="Usar mi ubicación" icon={LocateFixed} disabled={busy} onPress={() => void locate()} />
+          <IconButton label="Usar mi ubicación" icon={LocateFixed} disabled={busy || location.busy} onPress={locate} />
         </View>
         <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 20 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -238,15 +242,15 @@ export default function TripPlannerScreen() {
 
       </View>
       <View style={{ position: "absolute", bottom: spacing.md, left: spacing.md, right: spacing.md, gap: spacing.sm }}>
-        {!!message && <View style={{ backgroundColor: colors.surface, padding: spacing.sm, borderRadius: radius.md }}>
-          <AppText variant="small" accessibilityRole="alert">{message}</AppText>
+        {!!(message || location.notice) && <View style={{ backgroundColor: colors.surface, padding: spacing.sm, borderRadius: radius.md }}>
+          <AppText variant="small" accessibilityRole="alert">{message || location.notice}</AppText>
         </View>}
         {result && result.alternativas.length > 0 && resultsOpen && !dirty && collapsed && <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg,
           padding: spacing.compact, gap: spacing.sm, borderWidth: 1, borderColor: colors.border }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flex: 1 }}>
               <AppText variant="label">Opciones para tu viaje</AppText>
-              <AppText variant="small" style={{ color: colors.muted }}>Caminatas aproximadas · puntos sugeridos</AppText>
+              <AppText variant="small" style={{ color: colors.muted }}>{chosen?.precision.caminata === "ruta_peatonal" ? "Caminata por calles · puntos sugeridos" : "Caminata aproximada · puntos sugeridos"}</AppText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Ocultar opciones" onPress={() => setResultsOpen(false)}>
               <AppText variant="small" style={{ color: colors.primaryInk }}>Ocultar</AppText>
@@ -256,6 +260,7 @@ export default function TripPlannerScreen() {
             {result.alternativas.map((item) => <AlternativeCard key={item.ruta_id} item={item}
               selected={chosen?.ruta_id === item.ruta_id} onPress={() => setSelectedId(item.ruta_id)} />)}
           </ScrollView>
+          {chosen?.precision.caminata === "ruta_peatonal" && <AppText variant="small" style={{ color: colors.muted }}>Recorrido peatonal: © OpenStreetMap contributors</AppText>}
 
         </View>}
         {result && result.alternativas.length > 0 && !resultsOpen && !dirty && collapsed &&
@@ -271,6 +276,6 @@ function AlternativeCard({ item, selected, onPress }: { item: TripAlternative; s
   return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
     style={{ minHeight: 56, padding: spacing.sm, borderRadius: radius.md, borderWidth: selected ? 2 : 1, borderColor: item.colores.principal, backgroundColor: selected ? "#F0F7FF" : colors.surface, gap: spacing.xs }}>
     <AppText variant="label">{item.clasificacion === "recomendada" ? "Recomendada · " : ""}{routeLabel(item)}</AppText>
-    <AppText variant="small">{item.caminata_min_aprox} min caminando · {meters(item.distancia_micro_m)} en micro</AppText>
+    <AppText variant="small">{item.precision.caminata === "ruta_peatonal" ? "" : "~"}{item.caminata_min_aprox} min caminando · {meters(item.distancia_micro_m)} en micro</AppText>
   </Pressable>;
 }

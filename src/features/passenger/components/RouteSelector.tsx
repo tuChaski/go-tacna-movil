@@ -36,6 +36,7 @@ export function RouteSelector({
   favoriteIds = [],
   onSelect,
   panel = false,
+  renderFavorite,
   searchText,
 }: {
   routes: Choice[];
@@ -45,6 +46,7 @@ export function RouteSelector({
   onSelect: (id: number) => void;
   compact?: boolean;
   panel?: boolean;
+  renderFavorite?: (id: number) => React.ReactNode;
   searchText?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -79,7 +81,7 @@ export function RouteSelector({
     return found.sort((a, b) => priority(a.route.id) - priority(b.route.id));
   }, [query, searchText, routes, selectedId, selectedIds, favoriteIds]);
   return (
-    <View style={{ gap: 8, flex: panel ? 1 : undefined, minHeight: 0 }}>
+    <View style={{ gap: panel ? 0 : 8, flex: panel ? 1 : undefined, minHeight: 0 }}>
       {!panel && <View
         style={{
           flexDirection: "row",
@@ -134,10 +136,11 @@ export function RouteSelector({
               <Pressable accessibilityRole="button"
                 accessibilityLabel={`${selected ? "Quitar" : "Seleccionar"} ${item.route.nombre_ruta}${favorite ? ", favorita" : ""}`}
                 accessibilityState={{ selected }} onPress={() => onSelect(item.route.id)}
-                style={({ pressed }) => ({ ...touchTarget, minHeight: 62, paddingHorizontal: spacing.md,
+                style={({ pressed }) => ({ ...touchTarget, minHeight: 54, paddingHorizontal: spacing.md,
                   flexDirection: "row", alignItems: "center", gap: spacing.compact,
-                  borderBottomWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
-                <View style={{ minWidth: 48, height: 42, borderRadius: radius.sm, backgroundColor: identity.primary,
+                  borderBottomWidth: 1, borderLeftWidth: selected ? 4 : 0, borderColor: selected ? identity.primary : colors.border,
+                  backgroundColor: selected ? colors.infoBg : colors.surface, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ minWidth: 48, height: 38, borderRadius: radius.sm, backgroundColor: identity.primary,
                   alignItems: "center", justifyContent: "center" }}>
                   <AppText variant="heading" style={{ color: routeHalo(identity.primary) }}>{identity.code}</AppText>
                 </View>
@@ -145,11 +148,9 @@ export function RouteSelector({
                   <AppText variant="label" numberOfLines={1}>{item.label}</AppText>
                   {!!item.description && <AppText variant="small" numberOfLines={1} style={{ color: colors.muted }}>{item.description}</AppText>}
                 </View>
-                <Star size={20} color={favorite ? "#B77900" : colors.muted} fill={favorite ? "#FACC15" : "none"} />
-                <View style={{ width: 25, height: 25, borderRadius: 5, borderWidth: 2, borderColor: selected ? colors.primary : colors.muted,
-                  backgroundColor: selected ? colors.primary : colors.surface, alignItems: "center", justifyContent: "center" }}>
-                  {selected && <AppIcon icon={Check} size={16} color={colors.surface} />}
-                </View>
+                {renderFavorite ? <View onStartShouldSetResponder={() => true} onResponderRelease={(event) => event.stopPropagation()}>{renderFavorite(item.route.id)}</View>
+                  : <Star size={20} color={favorite ? "#B77900" : colors.muted} fill={favorite ? "#FACC15" : "none"} />}
+                {selected && <AppIcon icon={Check} size={18} color={colors.primaryInk} />}
               </Pressable>
             );
             return (

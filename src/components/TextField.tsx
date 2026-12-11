@@ -17,9 +17,10 @@ type Props = TextInputProps & {
   error?: string;
   hint?: string;
   secure?: boolean;
+  prefix?: string;
 };
 
-export function TextField({ label, error, hint, secure, ...rest }: Props) {
+export function TextField({ label, error, hint, secure, prefix, ...rest }: Props) {
   const [hidden, setHidden] = useState(!!secure);
   const [focused, setFocused] = useState(false);
 
@@ -29,6 +30,7 @@ export function TextField({ label, error, hint, secure, ...rest }: Props) {
         {label}
       </AppText>
       <View style={[s.box, focused && s.boxFocused, error ? s.boxError : null]}>
+        {prefix && <AppText style={s.prefix}>{prefix}</AppText>}
         <TextInput
           accessibilityLabel={label}
           style={s.input}
@@ -93,6 +95,7 @@ const s = StyleSheet.create({
   },
   boxFocused: { borderColor: colors.primary },
   boxError: { borderColor: colors.error },
+  prefix: { color: colors.muted, fontSize: 16, marginRight: 6 },
   input: { flex: 1, color: colors.text, fontSize: 16, minHeight: 48 },
   hint: { color: colors.muted, marginTop: 6, marginLeft: 2 },
   error: { color: colors.errorInk, marginTop: 6, marginLeft: 2 },

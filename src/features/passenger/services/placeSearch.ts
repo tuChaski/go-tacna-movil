@@ -48,6 +48,7 @@ export async function searchPlaces(query: string, reference = TACNA, signal?: Ab
     }, 8000);
   });
   let body: unknown;
+  const startedAt = Date.now();
   try {
     body = await Promise.race([
       (async () => {
@@ -63,6 +64,7 @@ export async function searchPlaces(query: string, reference = TACNA, signal?: Ab
     clearTimeout(timeout!);
     signal?.removeEventListener("abort", onAbort);
   }
+  if (__DEV__) console.info(`[placeSearch] Photon ${Date.now() - startedAt} ms`);
   if (!isRecord(body) || !Array.isArray(body.features)) throw new Error("La búsqueda devolvió datos inválidos.");
   const places: PlaceSuggestion[] = [];
   const seen = new Set<string>();
@@ -76,9 +78,9 @@ export async function searchPlaces(query: string, reference = TACNA, signal?: Ab
         point.lat < -18.4 || point.lat > -17.6 || point.lng < -70.7 || point.lng > -69.8) continue;
     const props = feature.properties;
     const title = [props.name, props.street].find((value): value is string => typeof value === "string" && value.trim().length > 0);
-    if (!title) continue;
+    if (!title || /(?:openstreetmap|contributors|©|attribution)/i.test(title)) continue;
     const detail = [props.street === title ? undefined : props.street, props.housenumber, props.district, props.city]
-      .filter((value): value is string => typeof value === "string" && value.trim().length > 0).join(" · ") || "Tacna";
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0 && !/(?:openstreetmap|contributors|©|attribution)/i.test(value)).join(" · ") || "Tacna";
     const dedupe = `${title.toLocaleLowerCase("es-PE")}:${point.lat.toFixed(4)}:${point.lng.toFixed(4)}`;
     if (seen.has(dedupe)) continue;
     seen.add(dedupe);
